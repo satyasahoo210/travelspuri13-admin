@@ -11,7 +11,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Building2, Check, ChevronsUpDown } from 'lucide-react'
+import { Building2, Check, ChevronsUpDown, PlusCircle } from 'lucide-react'
+import Link from 'next/link'
 
 export function PropertySwitcher() {
   const { currentProperty, properties, setProperty, loading } = useProperty()
@@ -61,6 +62,13 @@ export function PropertySwitcher() {
               )}
             </DropdownMenuItem>
           ))}
+          <DropdownMenuSeparator />
+          <Link href="/onboarding" className="w-full">
+            <DropdownMenuItem className="rounded-lg cursor-pointer flex items-center gap-2 text-primary font-bold">
+              <PlusCircle className="h-4 w-4" />
+              <span>Onboard New Property</span>
+            </DropdownMenuItem>
+          </Link>
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>

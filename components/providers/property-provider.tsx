@@ -1,7 +1,6 @@
 'use client';
 
 import { useAuth } from '@/components/providers/auth-provider';
-import { Tables } from '@/database.types';
 import { gql, TypedDocumentNode } from '@apollo/client';
 import { useApolloClient } from '@apollo/client/react';
 import React, { createContext, useContext, useEffect, useState } from 'react';
@@ -54,6 +53,7 @@ interface PropertyContextType {
   currentProperty: Property | null;
   properties: Property[];
   setProperty: (id: string) => void;
+  refetchProperties: () => Promise<void>;
   loading: boolean;
 }
 
@@ -66,44 +66,57 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchProperties = async () => {
-      if (!user?.tenantId) {
-        setProperties([]);
-        setLoading(false);
-        return;
-      }
+  const fetchProperties = async () => {
+    if (!user?.tenantId) {
+      setProperties([]);
+      setLoading(false);
+      return;
+    }
 
-      setLoading(true);
-      try {
-        const { data } = await client.query({
-          query: GET_PROPERTIES,
+    setLoading(true);
+    try {
+      const { data } = await client.query({
+        query: GET_PROPERTIES,
+        fetchPolicy: 'network-only',
+      });
+
+      if (data && data.properties) {
+        const formattedData = data.properties.map((p: any) => {
+          let parsedSettings = null;
+          if (p.settings) {
+            try {
+              parsedSettings = typeof p.settings === 'string' ? JSON.parse(p.settings) : p.settings;
+            } catch (_) {
+              parsedSettings = p.settings;
+            }
+          }
+          return {
+            ...p,
+            settings: parsedSettings,
+          };
         });
 
-        if (data && data.properties) {
-          const formattedData = data.properties.map((p: any) => ({
-            ...p,
-            settings: p.settings ? JSON.parse(p.settings) : null,
-          }));
+        setProperties(formattedData);
 
-          setProperties(formattedData);
+        // Restore selected property or default to first
+        const savedId = typeof window !== 'undefined' ? localStorage.getItem('pms_property_id') : null;
+        const property = formattedData.find((p: any) => p.id === savedId) || formattedData[0];
 
-          // Restore selected property or default to first
-          const savedId = localStorage.getItem('pms_property_id');
-          const property = formattedData.find((p: any) => p.id === savedId) || formattedData[0];
-
-          if (property) {
-            setCurrentProperty(property);
+        if (property) {
+          setCurrentProperty(property);
+          if (typeof window !== 'undefined') {
             localStorage.setItem('pms_property_id', property.id);
           }
         }
-      } catch (error) {
-        console.error('Failed to fetch properties via GraphQL:', error);
-      } finally {
-        setLoading(false);
       }
-    };
+    } catch (error) {
+      console.error('Failed to fetch properties via GraphQL:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
+  useEffect(() => {
     fetchProperties();
   }, [user, client]);
 
@@ -111,13 +124,14 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
     const property = properties.find(p => p.id === id);
     if (property) {
       setCurrentProperty(property);
-      localStorage.setItem('pms_property_id', property.id);
-      // Optional: window.location.reload() to reset all entity-specific data
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('pms_property_id', property.id);
+      }
     }
   };
 
   return (
-    <PropertyContext.Provider value={{ currentProperty, properties, setProperty, loading }}>
+    <PropertyContext.Provider value={{ currentProperty, properties, setProperty, refetchProperties: fetchProperties, loading }}>
       {children}
     </PropertyContext.Provider>
   );
