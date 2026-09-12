@@ -122,8 +122,54 @@ interface BookingDetails {
   Billing?: BillingType | null;
 }
 
+interface FolioRoomChargeType {
+  bookingRoomId: string;
+  roomNumber?: string | null;
+  roomTypeName: string;
+  pricePerNight: number;
+  nights: number;
+  totalPrice: number;
+}
+
+interface FolioServiceChargeType {
+  bookingServiceId: string;
+  serviceName: string;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+}
+
+interface FolioPaymentItemType {
+  paymentId: string;
+  amount: number;
+  method: string;
+  status?: string | null;
+  createdAt?: string | null;
+}
+
+interface BookingFolioType {
+  bookingId: string;
+  nights: number;
+  roomTotal: number;
+  serviceTotal: number;
+  subtotal: number;
+  discountAmount: number;
+  discountType?: string | null;
+  discountTotal: number;
+  taxPercentage: number;
+  taxAmount: number;
+  grandTotal: number;
+  totalPaid: number;
+  balanceDue: number;
+  currency: string;
+  roomCharges: FolioRoomChargeType[];
+  serviceCharges: FolioServiceChargeType[];
+  payments: FolioPaymentItemType[];
+}
+
 interface GetInvoiceDetailsResponse {
   booking: BookingDetails;
+  bookingFolio?: BookingFolioType | null;
 }
 
 interface GetInvoiceDetailsVariables {
@@ -154,6 +200,7 @@ const GET_INVOICE_DETAILS: TypedDocumentNode<GetInvoiceDetailsResponse, GetInvoi
         phone
         email
         gstin
+        companyName
         grNumber
         address
       }
@@ -221,6 +268,44 @@ const GET_INVOICE_DETAILS: TypedDocumentNode<GetInvoiceDetailsResponse, GetInvoi
         currency
       }
     }
+    bookingFolio(bookingId: $id) {
+      bookingId
+      nights
+      roomTotal
+      serviceTotal
+      subtotal
+      discountAmount
+      discountType
+      discountTotal
+      taxPercentage
+      taxAmount
+      grandTotal
+      totalPaid
+      balanceDue
+      currency
+      roomCharges {
+        bookingRoomId
+        roomNumber
+        roomTypeName
+        pricePerNight
+        nights
+        totalPrice
+      }
+      serviceCharges {
+        bookingServiceId
+        serviceName
+        quantity
+        unitPrice
+        totalPrice
+      }
+      payments {
+        paymentId
+        amount
+        method
+        status
+        createdAt
+      }
+    }
   }
 `;
 
@@ -243,6 +328,7 @@ export default function InvoicePage() {
   );
 
   const booking = queryData.booking;
+  const folio = queryData.bookingFolio;
   const guest = booking.Guest;
   const property = booking.Property;
 
@@ -261,8 +347,18 @@ export default function InvoicePage() {
   const serviceCharges = booking.BookingService || [];
   const payments = booking.Payment || [];
 
-  // Calculation Logic (Mirrored from BookingDetailPage)
-  const calculateTotals = () => {
+  // Use backend single-source-of-truth folio calculation, with fallback to legacy client calc
+  const totals = folio ? {
+    nights: folio.nights,
+    roomTotal: folio.roomTotal,
+    serviceTotal: folio.serviceTotal,
+    subtotal: folio.subtotal,
+    discount: folio.discountTotal,
+    tax: folio.taxAmount,
+    total: folio.grandTotal,
+    totalPaid: folio.totalPaid,
+    balance: folio.balanceDue,
+  } : (() => {
     const checkInDate = new Date(booking.checkInDate);
     const checkOutDate = new Date(booking.checkOutDate);
 
@@ -310,9 +406,7 @@ export default function InvoicePage() {
       totalPaid,
       balance: Math.max(0, grandTotal - totalPaid)
     };
-  };
-
-  const totals = calculateTotals();
+  })();
 
   const handleDownload = async () => {
     if (!property) return;
