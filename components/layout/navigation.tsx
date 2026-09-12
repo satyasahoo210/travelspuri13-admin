@@ -18,6 +18,7 @@ import {
   ShieldAlert,
   TrendingUp,
   Users,
+  UtensilsCrossed,
 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -28,6 +29,7 @@ const baseNavItems = [
   { label: 'Calendar', href: '/calendar', icon: CalendarRange, showInBottomNav: true },
   { label: 'Bookings', href: '/bookings', icon: Users, showInBottomNav: false },
   { label: 'Rooms', href: '/rooms', icon: DoorOpen, showInBottomNav: false },
+  { label: 'POS & Kitchen', href: '/pos', icon: UtensilsCrossed, showInBottomNav: false },
   { label: 'Inventory', href: '/inventory', icon: BedDouble, showInBottomNav: true },
   { label: 'Housekeeping', href: '/housekeeping', icon: RefreshCcw, showInBottomNav: true },
   { label: 'Expenses', href: '/expenses', icon: Receipt, showInBottomNav: true },
