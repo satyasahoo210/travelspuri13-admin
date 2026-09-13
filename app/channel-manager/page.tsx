@@ -1,23 +1,23 @@
 'use client'
 
-import React, { useState } from 'react'
 import { useProperty } from '@/components/providers/property-provider'
-import { useQuery, useMutation } from '@apollo/client/react'
-import { gql } from '@apollo/client'
-import {
-  Globe,
-  RefreshCw,
-  CheckCircle2,
-  AlertCircle,
-  Link2,
-  ArrowRightLeft,
-  ShieldCheck,
-  Zap,
-  Building2,
-  Sparkles,
-} from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { gql } from '@apollo/client'
+import { useMutation, useQuery } from '@apollo/client/react'
+import {
+  AlertCircle,
+  ArrowRightLeft,
+  Building2,
+  CheckCircle2,
+  Globe,
+  Link2,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  Zap,
+} from 'lucide-react'
+import React, { useState } from 'react'
 
 const GET_ROOM_TYPES = gql`
   query GetRoomTypesForChannel($propertyId: String!) {
@@ -178,7 +178,7 @@ export default function ChannelManagerPage() {
 
       {syncSuccessMsg && (
         <div className="flex items-center gap-3 bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-2xl animate-in fade-in slide-in-from-top-2">
-          <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
+          <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
           <p className="text-sm font-bold">{syncSuccessMsg}</p>
         </div>
       )}
@@ -187,31 +187,28 @@ export default function ChannelManagerPage() {
       <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
         <button
           onClick={() => setActiveTab('CHANNELS')}
-          className={`px-4 py-2 rounded-xl text-sm font-black transition-all ${
-            activeTab === 'CHANNELS'
-              ? 'bg-primary text-white shadow-lg shadow-primary/20'
-              : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
-          }`}
+          className={`px-4 py-2 rounded-xl text-sm font-black transition-all ${activeTab === 'CHANNELS'
+            ? 'bg-primary text-white shadow-lg shadow-primary/20'
+            : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
+            }`}
         >
           Connected Channels ({channels.filter((c) => c.status === 'CONNECTED').length})
         </button>
         <button
           onClick={() => setActiveTab('MAPPING')}
-          className={`px-4 py-2 rounded-xl text-sm font-black transition-all ${
-            activeTab === 'MAPPING'
-              ? 'bg-primary text-white shadow-lg shadow-primary/20'
-              : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
-          }`}
+          className={`px-4 py-2 rounded-xl text-sm font-black transition-all ${activeTab === 'MAPPING'
+            ? 'bg-primary text-white shadow-lg shadow-primary/20'
+            : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
+            }`}
         >
           Room Type Mappings
         </button>
         <button
           onClick={() => setActiveTab('LOGS')}
-          className={`px-4 py-2 rounded-xl text-sm font-black transition-all ${
-            activeTab === 'LOGS'
-              ? 'bg-primary text-white shadow-lg shadow-primary/20'
-              : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
-          }`}
+          className={`px-4 py-2 rounded-xl text-sm font-black transition-all ${activeTab === 'LOGS'
+            ? 'bg-primary text-white shadow-lg shadow-primary/20'
+            : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
+            }`}
         >
           Sync Audit & Queue Logs
         </button>
@@ -232,11 +229,10 @@ export default function ChannelManagerPage() {
                   </div>
                   <Badge
                     variant={ch.status === 'CONNECTED' ? 'default' : 'secondary'}
-                    className={`rounded-lg px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ${
-                      ch.status === 'CONNECTED'
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : 'bg-slate-100 text-slate-500'
-                    }`}
+                    className={`rounded-lg px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ${ch.status === 'CONNECTED'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-slate-100 text-slate-500'
+                      }`}
                   >
                     {ch.status}
                   </Badge>
@@ -268,9 +264,8 @@ export default function ChannelManagerPage() {
                     size="sm"
                   >
                     <RefreshCw
-                      className={`w-3.5 h-3.5 ${
-                        syncingChannel === ch.code ? 'animate-spin' : ''
-                      }`}
+                      className={`w-3.5 h-3.5 ${syncingChannel === ch.code ? 'animate-spin' : ''
+                        }`}
                     />
                     {syncingChannel === ch.code ? 'Pushing Rates...' : 'Push Real-time Sync'}
                   </Button>
@@ -382,7 +377,7 @@ export default function ChannelManagerPage() {
                   <span className="text-emerald-400 font-bold">[{log.level}]</span>
                   <span>{log.msg}</span>
                 </div>
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
               </div>
             ))}
           </div>

@@ -139,11 +139,11 @@ export function SourceDistribution({ bookings }: { bookings: any[] }) {
   }, [bookings, range]);
 
   return (
-    <Card className="border-none shadow-2xl rounded-[2.5rem] bg-white overflow-hidden h-full">
+    <Card className="border-none shadow-2xl rounded-4xl bg-white overflow-hidden h-full">
       <ChartHeader title="Source Distribution" description="Booking channels" range={range} onRangeChange={setRange} />
       <CardContent className="h-75 p-8 pt-4">
         {mounted ? (
-          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={250}>
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={250} initialDimension={{ width: 500, height: 300 }}>
             <PieChart>
               <Pie
                 data={data}
@@ -166,7 +166,7 @@ export function SourceDistribution({ bookings }: { bookings: any[] }) {
             </PieChart>
           </ResponsiveContainer>
         ) : (
-          <div className="w-full h-full min-h-[250px] bg-slate-50/50 rounded-2xl animate-pulse" />
+          <div className="w-full h-full min-h-62.5 bg-slate-50/50 rounded-2xl animate-pulse" />
         )}
       </CardContent>
     </Card>
@@ -207,11 +207,11 @@ export function RevenueTrendChart({ payments }: { payments: any[] }) {
   }, [payments, range]);
 
   return (
-    <Card className="border-none shadow-2xl rounded-[2.5rem] bg-white overflow-hidden">
+    <Card className="border-none shadow-2xl rounded-4xl bg-white overflow-hidden">
       <ChartHeader title="Revenue Trends" description="Earnings overview" range={range} onRangeChange={setRange} />
       <CardContent className="h-87.5 p-8 pt-4">
         {mounted ? (
-          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={250}>
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={250} initialDimension={{ width: 500, height: 300 }}>
             <AreaChart data={data}>
               <defs>
                 <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
@@ -247,7 +247,7 @@ export function RevenueTrendChart({ payments }: { payments: any[] }) {
             </AreaChart>
           </ResponsiveContainer>
         ) : (
-          <div className="w-full h-full min-h-[250px] bg-slate-50/50 rounded-2xl animate-pulse" />
+          <div className="w-full h-full min-h-62.5 bg-slate-50/50 rounded-2xl animate-pulse" />
         )}
       </CardContent>
     </Card>
@@ -282,11 +282,11 @@ export function BookingActivityChart({ bookings }: { bookings: any[] }) {
   }, [bookings, range]);
 
   return (
-    <Card className="border-none shadow-2xl rounded-[2.5rem] bg-white overflow-hidden">
+    <Card className="border-none shadow-2xl rounded-4xl bg-white overflow-hidden">
       <ChartHeader title="Booking Activity" description="Reservations volume" range={range} onRangeChange={setRange} />
       <CardContent className="h-87.5 p-8 pt-4">
         {mounted ? (
-          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={250}>
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={250} initialDimension={{ width: 500, height: 300 }}>
             <LineChart data={data}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
               <XAxis
@@ -315,7 +315,7 @@ export function BookingActivityChart({ bookings }: { bookings: any[] }) {
             </LineChart>
           </ResponsiveContainer>
         ) : (
-          <div className="w-full h-full min-h-[250px] bg-slate-50/50 rounded-2xl animate-pulse" />
+          <div className="w-full h-full min-h-62.5 bg-slate-50/50 rounded-2xl animate-pulse" />
         )}
       </CardContent>
     </Card>
@@ -381,11 +381,11 @@ export function OccupancyBarChart({ bookings, totalRooms }: { bookings: any[]; t
   }, [bookings, totalRooms, range]);
 
   return (
-    <Card className="border-none shadow-2xl rounded-[2.5rem] bg-white overflow-hidden h-full">
+    <Card className="border-none shadow-2xl rounded-4xl bg-white overflow-hidden h-full">
       <ChartHeader title="Daily Occupancy" description="Room utilization" range={range} onRangeChange={setRange} />
       <CardContent className="h-87.5 p-8 pt-4">
         {mounted ? (
-          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={250}>
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={250} initialDimension={{ width: 500, height: 300 }}>
             <BarChart data={data}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
               <XAxis
@@ -416,7 +416,7 @@ export function OccupancyBarChart({ bookings, totalRooms }: { bookings: any[]; t
             </BarChart>
           </ResponsiveContainer>
         ) : (
-          <div className="w-full h-full min-h-[250px] bg-slate-50/50 rounded-2xl animate-pulse" />
+          <div className="w-full h-full min-h-62.5 bg-slate-50/50 rounded-2xl animate-pulse" />
         )}
       </CardContent>
     </Card>
