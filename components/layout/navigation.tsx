@@ -9,6 +9,7 @@ import {
   CalendarRange,
   CreditCard,
   DoorOpen,
+  Globe,
   LayoutDashboard,
   LogOut,
   MessageSquare,
@@ -30,6 +31,7 @@ const baseNavItems = [
   { label: 'Bookings', href: '/bookings', icon: Users, showInBottomNav: false },
   { label: 'Rooms', href: '/rooms', icon: DoorOpen, showInBottomNav: false },
   { label: 'POS & Kitchen', href: '/pos', icon: UtensilsCrossed, showInBottomNav: false },
+  { label: 'Channel Manager', href: '/channel-manager', icon: Globe, showInBottomNav: false },
   { label: 'Inventory', href: '/inventory', icon: BedDouble, showInBottomNav: true },
   { label: 'Housekeeping', href: '/housekeeping', icon: RefreshCcw, showInBottomNav: true },
   { label: 'Expenses', href: '/expenses', icon: Receipt, showInBottomNav: true },
@@ -38,6 +40,7 @@ const baseNavItems = [
   { label: 'Messages', href: '/messages', icon: MessageSquare, showInBottomNav: false },
   { label: 'Settings', href: '/settings', icon: CreditCard, showInBottomNav: false },
 ]
+
 
 export function Sidebar() {
   const pathname = usePathname()
