@@ -24,7 +24,7 @@ import {
   subYears
 } from "date-fns";
 import { Filter } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Area,
   AreaChart,
@@ -47,6 +47,14 @@ const COLORS = ['#0ea5e9', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#6366f1'
 
 type FilterRange = '7d' | '14d' | 'this-month' | 'last-month' | 'this-year' | 'last-year';
 
+function useMounted() {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+  return mounted;
+}
+
 function ChartHeader({ title, description, range, onRangeChange }: { title: string; description: string; range: FilterRange; onRangeChange: (val: FilterRange) => void }) {
   return (
     <CardHeader className="p-8 pb-2 flex flex-row items-center justify-between space-y-0">
@@ -55,7 +63,7 @@ function ChartHeader({ title, description, range, onRangeChange }: { title: stri
         <CardDescription className="text-xs font-bold uppercase tracking-widest text-slate-400">{description}</CardDescription>
       </div>
       <Select value={range} onValueChange={(val: FilterRange | null) => onRangeChange(val as FilterRange)}>
-        <SelectTrigger className="w-[130px] h-8 text-[10px] font-black uppercase border-slate-200 rounded-xl bg-slate-50/50">
+        <SelectTrigger className="w-32.5 h-8 text-[10px] font-black uppercase border-slate-200 rounded-xl bg-slate-50/50">
           <Filter className="h-3 w-3 mr-1 text-slate-400" />
           <SelectValue />
         </SelectTrigger>
@@ -113,6 +121,7 @@ function getRangeInterval(range: FilterRange) {
 
 export function SourceDistribution({ bookings }: { bookings: any[] }) {
   const [range, setRange] = useState<FilterRange>('7d');
+  const mounted = useMounted();
 
   const data = useMemo(() => {
     const { start, end } = getRangeInterval(range);
@@ -132,29 +141,33 @@ export function SourceDistribution({ bookings }: { bookings: any[] }) {
   return (
     <Card className="border-none shadow-2xl rounded-[2.5rem] bg-white overflow-hidden h-full">
       <ChartHeader title="Source Distribution" description="Booking channels" range={range} onRangeChange={setRange} />
-      <CardContent className="h-[300px] p-8 pt-4">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={data}
-              cx="50%"
-              cy="50%"
-              innerRadius={60}
-              outerRadius={90}
-              paddingAngle={8}
-              dataKey="value"
-              stroke="none"
-            >
-              {data.map((entry, index) => (
-                <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-              ))}
-            </Pie>
-            <Tooltip
-              contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontWeight: 'bold' }}
-            />
-            <Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{ fontSize: '10px', fontWeight: 'bold', textTransform: 'uppercase' }} />
-          </PieChart>
-        </ResponsiveContainer>
+      <CardContent className="h-75 p-8 pt-4">
+        {mounted ? (
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={250}>
+            <PieChart>
+              <Pie
+                data={data}
+                cx="50%"
+                cy="50%"
+                innerRadius={60}
+                outerRadius={90}
+                paddingAngle={8}
+                dataKey="value"
+                stroke="none"
+              >
+                {data.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                ))}
+              </Pie>
+              <Tooltip
+                contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontWeight: 'bold' }}
+              />
+              <Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{ fontSize: '10px', fontWeight: 'bold', textTransform: 'uppercase' }} />
+            </PieChart>
+          </ResponsiveContainer>
+        ) : (
+          <div className="w-full h-full min-h-[250px] bg-slate-50/50 rounded-2xl animate-pulse" />
+        )}
       </CardContent>
     </Card>
   );
@@ -162,6 +175,7 @@ export function SourceDistribution({ bookings }: { bookings: any[] }) {
 
 export function RevenueTrendChart({ payments }: { payments: any[] }) {
   const [range, setRange] = useState<FilterRange>('7d');
+  const mounted = useMounted();
 
   const data = useMemo(() => {
     const { start, end, granularity } = getRangeInterval(range);
@@ -195,42 +209,46 @@ export function RevenueTrendChart({ payments }: { payments: any[] }) {
   return (
     <Card className="border-none shadow-2xl rounded-[2.5rem] bg-white overflow-hidden">
       <ChartHeader title="Revenue Trends" description="Earnings overview" range={range} onRangeChange={setRange} />
-      <CardContent className="h-[350px] p-8 pt-4">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data}>
-            <defs>
-              <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.2} />
-                <stop offset="95%" stopColor="#0ea5e9" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-            <XAxis
-              dataKey="date"
-              axisLine={false}
-              tickLine={false}
-              tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }}
-              dy={10}
-            />
-            <YAxis
-              axisLine={false}
-              tickLine={false}
-              tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }}
-              tickFormatter={(value) => `₹${value >= 1000 ? value / 1000 + 'k' : value}`}
-            />
-            <Tooltip
-              contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontWeight: 'bold' }}
-            />
-            <Area
-              type="monotone"
-              dataKey="revenue"
-              stroke="#0ea5e9"
-              strokeWidth={4}
-              fillOpacity={1}
-              fill="url(#colorRevenue)"
-            />
-          </AreaChart>
-        </ResponsiveContainer>
+      <CardContent className="h-87.5 p-8 pt-4">
+        {mounted ? (
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={250}>
+            <AreaChart data={data}>
+              <defs>
+                <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.2} />
+                  <stop offset="95%" stopColor="#0ea5e9" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+              <XAxis
+                dataKey="date"
+                axisLine={false}
+                tickLine={false}
+                tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }}
+                dy={10}
+              />
+              <YAxis
+                axisLine={false}
+                tickLine={false}
+                tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }}
+                tickFormatter={(value) => `₹${value >= 1000 ? value / 1000 + 'k' : value}`}
+              />
+              <Tooltip
+                contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontWeight: 'bold' }}
+              />
+              <Area
+                type="monotone"
+                dataKey="revenue"
+                stroke="#0ea5e9"
+                strokeWidth={4}
+                fillOpacity={1}
+                fill="url(#colorRevenue)"
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        ) : (
+          <div className="w-full h-full min-h-[250px] bg-slate-50/50 rounded-2xl animate-pulse" />
+        )}
       </CardContent>
     </Card>
   );
@@ -238,6 +256,7 @@ export function RevenueTrendChart({ payments }: { payments: any[] }) {
 
 export function BookingActivityChart({ bookings }: { bookings: any[] }) {
   const [range, setRange] = useState<FilterRange>('7d');
+  const mounted = useMounted();
 
   const data = useMemo(() => {
     const { start, end, granularity } = getRangeInterval(range);
@@ -265,35 +284,39 @@ export function BookingActivityChart({ bookings }: { bookings: any[] }) {
   return (
     <Card className="border-none shadow-2xl rounded-[2.5rem] bg-white overflow-hidden">
       <ChartHeader title="Booking Activity" description="Reservations volume" range={range} onRangeChange={setRange} />
-      <CardContent className="h-[350px] p-8 pt-4">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-            <XAxis
-              dataKey="date"
-              axisLine={false}
-              tickLine={false}
-              tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }}
-              dy={10}
-            />
-            <YAxis
-              axisLine={false}
-              tickLine={false}
-              tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }}
-            />
-            <Tooltip
-              contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontWeight: 'bold' }}
-            />
-            <Line
-              type="monotone"
-              dataKey="count"
-              stroke="#8b5cf6"
-              strokeWidth={4}
-              dot={{ r: 4, strokeWidth: 2, fill: '#fff' }}
-              activeDot={{ r: 6, strokeWidth: 0 }}
-            />
-          </LineChart>
-        </ResponsiveContainer>
+      <CardContent className="h-87.5 p-8 pt-4">
+        {mounted ? (
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={250}>
+            <LineChart data={data}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+              <XAxis
+                dataKey="date"
+                axisLine={false}
+                tickLine={false}
+                tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }}
+                dy={10}
+              />
+              <YAxis
+                axisLine={false}
+                tickLine={false}
+                tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }}
+              />
+              <Tooltip
+                contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontWeight: 'bold' }}
+              />
+              <Line
+                type="monotone"
+                dataKey="count"
+                stroke="#8b5cf6"
+                strokeWidth={4}
+                dot={{ r: 4, strokeWidth: 2, fill: '#fff' }}
+                activeDot={{ r: 6, strokeWidth: 0 }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        ) : (
+          <div className="w-full h-full min-h-[250px] bg-slate-50/50 rounded-2xl animate-pulse" />
+        )}
       </CardContent>
     </Card>
   );
@@ -301,6 +324,7 @@ export function BookingActivityChart({ bookings }: { bookings: any[] }) {
 
 export function OccupancyBarChart({ bookings, totalRooms }: { bookings: any[]; totalRooms: number }) {
   const [range, setRange] = useState<FilterRange>('7d');
+  const mounted = useMounted();
   const { granularity } = getRangeInterval(range);
 
   const data = useMemo(() => {
@@ -359,37 +383,41 @@ export function OccupancyBarChart({ bookings, totalRooms }: { bookings: any[]; t
   return (
     <Card className="border-none shadow-2xl rounded-[2.5rem] bg-white overflow-hidden h-full">
       <ChartHeader title="Daily Occupancy" description="Room utilization" range={range} onRangeChange={setRange} />
-      <CardContent className="h-[350px] p-8 pt-4">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-            <XAxis
-              dataKey="date"
-              axisLine={false}
-              tickLine={false}
-              tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }}
-              dy={10}
-            />
-            <YAxis
-              axisLine={false}
-              tickLine={false}
-              tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }}
-              tickFormatter={(value) => `${value}%`}
-              domain={[0, 100]}
-            />
-            <Tooltip
-              cursor={{ fill: '#f8fafc' }}
-              contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontWeight: 'bold' }}
-              formatter={(value) => [`${value}%`, 'Occupancy']}
-            />
-            <Bar
-              dataKey="occupancy"
-              fill="#10b981"
-              radius={[6, 6, 0, 0]}
-              barSize={granularity === 'day' ? 24 : 40}
-            />
-          </BarChart>
-        </ResponsiveContainer>
+      <CardContent className="h-87.5 p-8 pt-4">
+        {mounted ? (
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={250}>
+            <BarChart data={data}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+              <XAxis
+                dataKey="date"
+                axisLine={false}
+                tickLine={false}
+                tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }}
+                dy={10}
+              />
+              <YAxis
+                axisLine={false}
+                tickLine={false}
+                tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }}
+                tickFormatter={(value) => `${value}%`}
+                domain={[0, 100]}
+              />
+              <Tooltip
+                cursor={{ fill: '#f8fafc' }}
+                contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontWeight: 'bold' }}
+                formatter={(value) => [`${value}%`, 'Occupancy']}
+              />
+              <Bar
+                dataKey="occupancy"
+                fill="#10b981"
+                radius={[6, 6, 0, 0]}
+                barSize={granularity === 'day' ? 24 : 40}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        ) : (
+          <div className="w-full h-full min-h-[250px] bg-slate-50/50 rounded-2xl animate-pulse" />
+        )}
       </CardContent>
     </Card>
   );

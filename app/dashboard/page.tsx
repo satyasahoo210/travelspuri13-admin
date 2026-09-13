@@ -81,11 +81,20 @@ type Room = {
   } | null;
 };
 
+type ActivityItem = {
+  id: string;
+  title: string;
+  type: string;
+  staffName: string;
+  createdAt: string;
+};
+
 type DashboardData = {
   bookings: Booking[];
   payments: Payment[];
   rooms: Room[];
   totalRooms: number;
+  activities: ActivityItem[];
 };
 
 type GetDashboardData = {
@@ -98,10 +107,18 @@ type GetDashboardData = {
   syncBookings: {
     data: Booking[];
   }
+  recentActivities: ActivityItem[];
 }
 
 const GET_DASHBOARD_DATA: TypedDocumentNode<GetDashboardData, { propertyId: string }> = gql`
   query GetDashboardData($propertyId: String!) {
+    recentActivities(propertyId: $propertyId, limit: 5) {
+      id
+      title
+      type
+      staffName
+      createdAt
+    }
     syncRooms(propertyId: $propertyId, since: "0") {
       data {
         id
@@ -233,7 +250,8 @@ export default function DashboardPage() {
         bookings: bookings,
         payments: payments,
         rooms: rooms,
-        totalRooms: rooms.length
+        totalRooms: rooms.length,
+        activities: gqlData?.recentActivities || [],
       });
     } catch (error) {
       console.error('Dashboard Fetch Error:', error);
@@ -251,121 +269,105 @@ export default function DashboardPage() {
   }, [fetchData, range, dateInterval.end, dateInterval.start]);
 
   const metrics = useMemo(() => {
-    if (!data) return null;
+    if (!data) return { totalRevenue: 0, totalBookings: 0, totalGuests: 0, occupancy: 0 };
 
-    const { bookings, payments, totalRooms } = data;
-    const { start, end } = dateInterval;
-    const days = eachDayOfInterval({ start, end });
-
-    // Filter payments in range
-    const totalRevenue = payments.filter(p => {
-      const created = new Date(p.createdAt!);
-      return created >= start && created <= end;
-    }).reduce((sum, p) => sum + (p.status === 'REFUNDED' ? -Number(p.amount) : Number(p.amount)), 0);
-
-    // Bookings created in range
-    const rangeBookings = bookings.filter(b => {
-      const created = new Date(b.createdAt!);
-      return created >= start && created <= end;
+    const intervalBookings = data.bookings.filter(b => {
+      if (!b.createdAt) return false;
+      const created = parseISO(b.createdAt);
+      return created >= dateInterval.start && created <= dateInterval.end;
     });
 
-    // Total guests in range bookings
-    const totalGuests = rangeBookings.reduce((sum, b) => sum + (b.adults || 0) + (b.children || 0), 0);
-
-    // Occupancy Calculation
-    const totalAvailableNights = totalRooms * days.length;
-
-    let occupiedRoomNights = 0;
-    const dailyOccupancy = days.map(day => {
-      const d = startOfDay(day);
-      const occupiedRooms = bookings.reduce((sum, b) => {
-        const checkIn = startOfDay(new Date(b.checkInDate));
-        const checkOut = startOfDay(new Date(b.checkOutDate));
-        if (d >= checkIn && d < checkOut) {
-          const roomsCount = b.BookingRoom?.reduce((s: number, br: any) => s + (br.quantity || 1), 0) || 1;
-          return sum + roomsCount;
-        }
-        return sum;
-      }, 0);
-      occupiedRoomNights += occupiedRooms;
-      return {
-        date: format(d, 'MMM dd'),
-        occupancy: totalRooms > 0 ? Math.min(100, Math.round((occupiedRooms / totalRooms) * 100)) : 0
-      };
+    const intervalPayments = data.payments.filter(p => {
+      if (!p.createdAt) return false;
+      const created = parseISO(p.createdAt);
+      return created >= dateInterval.start && created <= dateInterval.end;
     });
 
-    const overallOccupancy = totalAvailableNights > 0 ? (occupiedRoomNights / totalAvailableNights) * 100 : 0;
+    const totalRevenue = intervalPayments.reduce((acc, p) => acc + Number(p.amount), 0);
+    const totalBookings = intervalBookings.length;
+    const totalGuests = intervalBookings.reduce((acc, b) => acc + (b.adults || 1) + (b.children || 0), 0);
 
-    return {
-      totalRevenue,
-      totalBookings: rangeBookings.length,
-      totalGuests,
-      occupancy: overallOccupancy
-    };
+    const days = eachDayOfInterval(dateInterval).length;
+    const availableRoomNights = (data.totalRooms || 1) * days;
+    const occupiedRoomNights = intervalBookings.reduce((acc, b) => {
+      const bRooms = b.BookingRoom?.reduce((rAcc, r) => rAcc + (r.quantity || 1), 0) || 1;
+      const bDays = Math.max(1, eachDayOfInterval({
+        start: parseISO(b.checkInDate) < dateInterval.start ? dateInterval.start : parseISO(b.checkInDate),
+        end: parseISO(b.checkOutDate) > dateInterval.end ? dateInterval.end : parseISO(b.checkOutDate),
+      }).length);
+      return acc + (bRooms * bDays);
+    }, 0);
+
+    const occupancy = Math.min(100, Math.max(0, (occupiedRoomNights / (availableRoomNights || 1)) * 100));
+
+    return { totalRevenue, totalBookings, totalGuests, occupancy };
   }, [data, dateInterval]);
 
-  if (!currentProperty || (!data && loading) || !metrics) return (
-    <div className="h-[80vh] flex flex-col items-center justify-center space-y-4">
-      <Loader2 className="h-10 w-10 animate-spin text-primary" />
-      <p className="text-muted-foreground font-black uppercase tracking-widest text-[10px]">Analyzing Data Hub...</p>
-    </div>
-  );
+  if (loading && !data) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[70vh] space-y-4">
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+        <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">Loading Live Insights...</p>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-8 pb-20">
-      {/* Header & Global Filter */}
-      <header className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-black tracking-tight text-slate-900 uppercase">Operations Hub</h1>
-          <p className="text-muted-foreground font-medium flex items-center gap-2 text-sm">
-            <Activity className="h-4 w-4 text-primary" /> Performance Analytics for {currentProperty.name}
-          </p>
+    <div className="p-6 md:p-10 space-y-10 max-w-400 mx-auto min-h-screen">
+      {/* Header */}
+      <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+        <div>
+          <div className="flex items-center gap-2 mb-2">
+            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+            <p className="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">Live PMS Overview</p>
+          </div>
+          <h1 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight">
+            {currentProperty?.name || "Operations Dashboard"}
+          </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 bg-slate-50 p-1 rounded-xl border border-slate-200">
-            <Select value={range} onValueChange={(val: TimeRange | null) => val && setRange(val)}>
-              <SelectTrigger className="w-[160px] border-none bg-transparent shadow-none font-bold text-xs uppercase tracking-wider h-9 focus:ring-0">
-                <Filter className="h-3.5 w-3.5 mr-2 text-slate-400" />
-                <SelectValue placeholder="Select Range" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="today">Today</SelectItem>
-                <SelectItem value="last-week">Last Week</SelectItem>
-                <SelectItem value="this-month">This Month</SelectItem>
-                <SelectItem value="last-month">Last Month</SelectItem>
-                <SelectItem value="this-year">This Year</SelectItem>
-                <SelectItem value="last-year">Last Year</SelectItem>
-                <SelectItem value="custom">Custom Dates</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          <Select value={range} onValueChange={(val: TimeRange | null) => val && setRange(val)}>
+            <SelectTrigger className="w-42.5 bg-white border-slate-200 rounded-2xl shadow-sm text-xs font-black uppercase tracking-wider h-11">
+              <Filter className="h-3.5 w-3.5 mr-2 text-slate-400" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="rounded-2xl border-slate-100 shadow-xl font-bold">
+              <SelectItem value="today">Today</SelectItem>
+              <SelectItem value="last-week">Last 7 Days</SelectItem>
+              <SelectItem value="this-month">This Month</SelectItem>
+              <SelectItem value="last-month">Last Month</SelectItem>
+              <SelectItem value="this-year">This Year</SelectItem>
+              <SelectItem value="last-year">Last Year</SelectItem>
+              <SelectItem value="custom">Custom Range</SelectItem>
+            </SelectContent>
+          </Select>
 
           {range === 'custom' && (
             <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
+              initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="flex items-center gap-2"
+              className="flex items-center gap-2 bg-white p-1 rounded-2xl border border-slate-200 shadow-sm"
             >
               <Input
                 type="date"
                 value={customRange.from}
                 onChange={(e) => setCustomRange(prev => ({ ...prev, from: e.target.value }))}
-                className="h-9 w-[135px] text-[10px] font-black uppercase rounded-xl border-slate-200"
+                className="h-9 w-32.5 text-[10px] font-black uppercase rounded-xl border-slate-200"
               />
               <span className="text-slate-400 font-bold text-[10px] uppercase">to</span>
               <Input
                 type="date"
                 value={customRange.to}
                 onChange={(e) => setCustomRange(prev => ({ ...prev, to: e.target.value }))}
-                className="h-9 w-[135px] text-[10px] font-black uppercase rounded-xl border-slate-200"
+                className="h-9 w-32.5 text-[10px] font-black uppercase rounded-xl border-slate-200"
               />
             </motion.div>
           )}
 
-          <div className="hidden sm:flex items-center bg-primary/5 px-4 py-2 rounded-xl border border-primary/10 gap-2">
+          <div className="hidden sm:flex items-center bg-white px-4 py-2.5 rounded-2xl border border-slate-200 shadow-sm gap-2">
             <Calendar className="h-4 w-4 text-primary" />
-            <p className="text-[10px] font-black uppercase tracking-widest text-primary">
+            <p className="text-[10px] font-black uppercase tracking-widest text-slate-600">
               {format(dateInterval.start, 'MMM dd')} - {format(dateInterval.end, 'MMM dd, yyyy')}
             </p>
           </div>
@@ -436,14 +438,70 @@ export default function DashboardPage() {
       </div>
 
       {/* Visualizations Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-8 [&>*]:h-1/2">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
+        <div className="lg:col-span-2 gap-8 flex flex-col">
           <RevenueTrendChart payments={data?.payments || []} />
           <BookingActivityChart bookings={data?.bookings || []} />
         </div>
-        <div className="space-y-8 h-full [&>*]:h-1/2">
-          <SourceDistribution bookings={data?.bookings || []} />
-          <OccupancyBarChart bookings={data?.bookings || []} totalRooms={data?.totalRooms || 0} />
+        <div className="flex flex-col gap-8">
+          <div className="flex-1 min-h-0 flex flex-col">
+            <SourceDistribution bookings={data?.bookings || []} />
+          </div>
+          <div className="flex-1 min-h-0 flex flex-col">
+            <OccupancyBarChart bookings={data?.bookings || []} totalRooms={data?.totalRooms || 0} />
+          </div>
+        </div>
+      </div>
+
+      {/* Live Operational Activity & Audit Trail */}
+      <div className="grid grid-cols-1 gap-8">
+        <div className="bg-white rounded-[2rem] shadow-xl p-8 border border-slate-100">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
+                <Activity className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-black text-slate-900 tracking-tight">Recent Activity Feed</h2>
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Live hotel operational audit trail</p>
+              </div>
+            </div>
+            <span className="text-[10px] font-black uppercase tracking-widest bg-emerald-50 text-emerald-600 px-3 py-1.5 rounded-full border border-emerald-100">
+              Realtime Sync Active
+            </span>
+          </div>
+
+          {!data?.activities || data.activities.length === 0 ? (
+            <div className="text-center py-10 text-slate-400 font-bold text-sm">
+              No recent operational activities recorded yet.
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {data.activities.map((act) => (
+                <div key={act.id} className="py-4 flex items-center justify-between hover:bg-slate-50/60 px-3 rounded-xl transition-colors">
+                  <div className="flex items-center gap-4">
+                    <div className={cn(
+                      "h-2.5 w-2.5 rounded-full",
+                      act.type === 'checkin' ? "bg-emerald-500" :
+                        act.type === 'payment' ? "bg-blue-500" :
+                          act.type === 'clean' ? "bg-cyan-500" :
+                            act.type === 'dirty' ? "bg-amber-500" :
+                              act.type === 'maintenance' ? "bg-red-500" : "bg-purple-500"
+                    )} />
+                    <div>
+                      <p className="text-sm font-bold text-slate-800">{act.title}</p>
+                      <p className="text-xs text-slate-400 font-medium">Logged by <span className="font-semibold text-slate-600">{act.staffName || 'System'}</span></p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                      {act.createdAt ? format(parseISO(act.createdAt), 'MMM dd, hh:mm a') : 'Just now'}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
