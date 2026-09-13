@@ -1,15 +1,9 @@
 'use client';
 
-import { useState, useMemo } from 'react';
 import { useProperty } from '@/components/providers/property-provider';
-import { gql, TypedDocumentNode } from '@apollo/client';
-import { useMutation, useQuery } from '@apollo/client/react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Dialog,
   DialogContent,
@@ -18,26 +12,32 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { gql, TypedDocumentNode } from '@apollo/client';
+import { useMutation, useQuery } from '@apollo/client/react';
+import { format } from 'date-fns';
 import {
-  UtensilsCrossed,
+  BedDouble,
+  CheckCircle2,
   ChefHat,
+  Clock,
+  Coffee,
+  Flame,
+  IceCream,
+  Layers,
+  Loader2,
   Plus,
   Search,
   ShoppingCart,
-  Trash2,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  Loader2,
-  BedDouble,
-  Tag,
-  Flame,
-  Coffee,
-  IceCream,
   Sparkles,
-  Layers,
+  Tag,
+  Trash2,
+  UtensilsCrossed,
+  XCircle,
 } from 'lucide-react';
-import { format } from 'date-fns';
+import { useMemo, useState } from 'react';
 
 interface Product {
   id: string;
@@ -70,8 +70,8 @@ interface Order {
 interface BookingOption {
   id: string;
   status: string;
-  Guest?: { name: string; phone?: string | null } | null;
-  BookingRoom?: Array<{ Room?: { roomNumber: string } | null }> | null;
+  Guest?: { id: string; name: string; phone?: string | null } | null;
+  BookingRoom?: Array<{ id: string; Room?: { id: string; roomNumber: string } | null }> | null;
 }
 
 const GET_POS_DATA: TypedDocumentNode<
@@ -84,7 +84,17 @@ const GET_POS_DATA: TypedDocumentNode<
       name
       category
       price
-      propertyId
+      stock
+      isActive
+      outletId
+      tenantId
+      outlet {
+        id
+        name
+        code
+        category
+        price
+      }
     }
     orders(propertyId: $propertyId) {
       id
@@ -112,11 +122,14 @@ const GET_POS_DATA: TypedDocumentNode<
       id
       status
       Guest {
+        id
         name
         phone
       }
       BookingRoom {
+        id
         Room {
+          id
           roomNumber
         }
       }
@@ -433,31 +446,28 @@ export default function POSPage() {
                   <div className="flex items-center gap-2 bg-slate-50 p-1.5 rounded-2xl border border-slate-100">
                     <button
                       onClick={() => setOrderType('DINE_IN')}
-                      className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${
-                        orderType === 'DINE_IN' ? 'bg-primary text-white shadow-md shadow-primary/20' : 'text-slate-600 hover:text-slate-900'
-                      }`}
+                      className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${orderType === 'DINE_IN' ? 'bg-primary text-white shadow-md shadow-primary/20' : 'text-slate-600 hover:text-slate-900'
+                        }`}
                     >
                       Dine-In
                     </button>
                     <button
                       onClick={() => setOrderType('ROOM_SERVICE')}
-                      className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${
-                        orderType === 'ROOM_SERVICE' ? 'bg-primary text-white shadow-md shadow-primary/20' : 'text-slate-600 hover:text-slate-900'
-                      }`}
+                      className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${orderType === 'ROOM_SERVICE' ? 'bg-primary text-white shadow-md shadow-primary/20' : 'text-slate-600 hover:text-slate-900'
+                        }`}
                     >
                       Room Service
                     </button>
                     <button
                       onClick={() => setOrderType('TAKEAWAY')}
-                      className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${
-                        orderType === 'TAKEAWAY' ? 'bg-primary text-white shadow-md shadow-primary/20' : 'text-slate-600 hover:text-slate-900'
-                      }`}
+                      className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${orderType === 'TAKEAWAY' ? 'bg-primary text-white shadow-md shadow-primary/20' : 'text-slate-600 hover:text-slate-900'
+                        }`}
                     >
                       Takeaway
                     </button>
                   </div>
 
-                  <div className="relative flex-1 min-w-[200px]">
+                  <div className="relative flex-1 min-w-50">
                     <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                     <Input
                       placeholder="Search menu items..."
@@ -510,11 +520,10 @@ export default function POSPage() {
                   <button
                     key={cat}
                     onClick={() => setSelectedCategory(cat)}
-                    className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider shrink-0 transition-all ${
-                      selectedCategory === cat
+                    className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider shrink-0 transition-all ${selectedCategory === cat
                         ? 'bg-slate-900 text-white shadow-md'
                         : 'bg-white text-slate-600 border border-slate-100 hover:bg-slate-50'
-                    }`}
+                      }`}
                   >
                     {cat}
                   </button>
@@ -594,7 +603,7 @@ export default function POSPage() {
                     <p className="text-[11px] text-slate-400 font-medium">Click items on the left to add to this order</p>
                   </div>
                 ) : (
-                  <div className="space-y-3 max-h-[340px] overflow-y-auto pr-1">
+                  <div className="space-y-3 max-h-85 overflow-y-auto pr-1">
                     {cart.map(({ product, quantity }) => (
                       <div
                         key={product.id}
