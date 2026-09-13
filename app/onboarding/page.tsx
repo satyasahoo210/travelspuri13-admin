@@ -1,35 +1,35 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/providers/auth-provider';
 import { useProperty } from '@/components/providers/property-provider';
-import { gql, TypedDocumentNode } from '@apollo/client';
-import { useMutation } from '@apollo/client/react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { gql, TypedDocumentNode } from '@apollo/client';
+import { useMutation } from '@apollo/client/react';
 import {
-  Building2,
-  BedDouble,
-  DoorOpen,
-  Sparkles,
-  CheckCircle2,
-  ArrowRight,
   ArrowLeft,
-  Plus,
-  Trash2,
-  Loader2,
-  Layers,
+  ArrowRight,
+  BedDouble,
+  Building2,
+  CheckCircle2,
   Clock,
-  Percent,
-  MapPin,
-  Phone,
+  DoorOpen,
+  Layers,
+  Loader2,
   Mail,
+  MapPin,
+  Percent,
+  Phone,
+  Plus,
   ShieldCheck,
+  Sparkles,
+  Trash2,
 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 
 interface CreatePropertyData {
   createProperty: {
@@ -335,23 +335,23 @@ export default function OnboardingPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-50 flex flex-col justify-between p-4 md:p-12 relative overflow-hidden">
+    <div className="min-h-screen bg-slate-50/70 text-slate-900 flex flex-col justify-between p-4 md:p-12 relative overflow-hidden">
       {/* Background Decorative Glows */}
-      <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-primary/20 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[500px] h-[500px] bg-blue-600/10 rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute top-[-10%] left-[-10%] size-125 bg-primary/10 rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute bottom-[-10%] right-[-10%] size-125 bg-blue-600/5 rounded-full blur-[140px] pointer-events-none" />
 
       {/* Header */}
       <header className="max-w-4xl mx-auto w-full flex items-center justify-between z-10">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-2xl bg-primary flex items-center justify-center font-black text-white shadow-lg shadow-primary/30">
+          <div className="h-10 w-10 rounded-2xl bg-primary flex items-center justify-center font-black text-white shadow-lg shadow-primary/25">
             P
           </div>
           <div>
-            <h2 className="text-base font-black uppercase tracking-wider text-slate-100">TravelsPuri PMS</h2>
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Hotel Setup Wizard</p>
+            <h2 className="text-base font-black uppercase tracking-wider text-slate-900">TravelsPuri PMS</h2>
+            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">Hotel Setup Wizard</p>
           </div>
         </div>
-        <Badge variant="outline" className="border-slate-800 bg-slate-900/60 text-slate-300 font-bold px-3 py-1 text-xs">
+        <Badge variant="outline" className="border-slate-200 bg-white text-slate-700 font-bold px-3 py-1 text-xs shadow-xs">
           Step {currentStep} of 4
         </Badge>
       </header>
@@ -366,27 +366,25 @@ export default function OnboardingPage() {
             return (
               <div
                 key={step.number}
-                className={`flex items-center gap-3 p-3 rounded-2xl border transition-all ${
-                  isCurrent
-                    ? 'border-primary/50 bg-primary/10 text-white shadow-lg shadow-primary/5'
+                className={`flex items-center gap-3 p-3 rounded-2xl border transition-all ${isCurrent
+                    ? 'border-primary/40 bg-primary/5 text-primary shadow-sm'
                     : isCompleted
-                    ? 'border-slate-800 bg-slate-900/50 text-slate-300'
-                    : 'border-slate-900 bg-slate-950 text-slate-600'
-                }`}
+                      ? 'border-emerald-200 bg-emerald-50/60 text-emerald-800'
+                      : 'border-slate-200 bg-white text-slate-400 shadow-xs'
+                  }`}
               >
                 <div
-                  className={`h-8 w-8 rounded-xl flex items-center justify-center shrink-0 font-black text-xs ${
-                    isCurrent
-                      ? 'bg-primary text-white'
+                  className={`h-8 w-8 rounded-xl flex items-center justify-center shrink-0 font-black text-xs ${isCurrent
+                      ? 'bg-primary text-white shadow-sm'
                       : isCompleted
-                      ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                      : 'bg-slate-900 text-slate-500'
-                  }`}
+                        ? 'bg-emerald-500 text-white'
+                        : 'bg-slate-100 text-slate-400'
+                    }`}
                 >
                   {isCompleted ? <CheckCircle2 className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
                 </div>
                 <div className="hidden sm:block">
-                  <p className="text-[10px] font-bold uppercase tracking-wider opacity-60">Step {step.number}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wider opacity-70">Step {step.number}</p>
                   <p className="text-xs font-black truncate">{step.title}</p>
                 </div>
               </div>
@@ -398,102 +396,102 @@ export default function OnboardingPage() {
       {/* Main Content Area */}
       <main className="max-w-4xl mx-auto w-full my-auto z-10">
         {errorMessage && (
-          <div className="mb-6 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm font-semibold flex items-center gap-3 animate-in fade-in">
+          <div className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold flex items-center gap-3 animate-in fade-in">
             <div className="h-2 w-2 rounded-full bg-rose-500 shrink-0" />
             {errorMessage}
           </div>
         )}
 
-        <Card className="bg-slate-900/70 border-slate-800 shadow-2xl backdrop-blur-2xl rounded-3xl overflow-hidden">
+        <Card className="bg-white border-slate-200 shadow-xl rounded-4xl overflow-hidden">
           {/* STEP 1: PROPERTY PROFILE */}
           {currentStep === 1 && (
             <div>
               <CardHeader className="p-8 pb-4">
-                <CardTitle className="text-2xl font-black text-white flex items-center gap-3">
+                <CardTitle className="text-2xl font-black text-slate-900 flex items-center gap-3">
                   <Building2 className="h-6 w-6 text-primary" /> Property Information
                 </CardTitle>
-                <CardDescription className="text-slate-400 font-medium text-sm">
+                <CardDescription className="text-slate-500 font-medium text-sm">
                   Enter your property profile, location, and standard operating policies.
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-8 space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2 md:col-span-2">
-                    <Label className="text-xs font-bold uppercase tracking-wider text-slate-300">Property / Hotel Name *</Label>
+                    <Label className="text-xs font-bold uppercase tracking-wider text-slate-700">Property / Hotel Name *</Label>
                     <Input
                       placeholder="e.g. Grand Puri Palace Resort"
                       value={propertyData.name}
                       onChange={(e) => setPropertyData({ ...propertyData, name: e.target.value })}
-                      className="bg-slate-950/60 border-slate-800 text-white placeholder:text-slate-600 rounded-xl h-12 text-sm"
+                      className="bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 rounded-xl h-12 text-sm focus-visible:ring-primary/20"
                     />
                   </div>
 
                   <div className="space-y-2 md:col-span-2">
-                    <Label className="text-xs font-bold uppercase tracking-wider text-slate-300">Address & Location *</Label>
+                    <Label className="text-xs font-bold uppercase tracking-wider text-slate-700">Address & Location *</Label>
                     <Input
                       placeholder="e.g. VIP Road, Marine Drive, Puri, Odisha - 752001"
                       value={propertyData.address}
                       onChange={(e) => setPropertyData({ ...propertyData, address: e.target.value })}
-                      className="bg-slate-950/60 border-slate-800 text-white placeholder:text-slate-600 rounded-xl h-12 text-sm"
+                      className="bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 rounded-xl h-12 text-sm focus-visible:ring-primary/20"
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-xs font-bold uppercase tracking-wider text-slate-300">Contact Phone</Label>
+                    <Label className="text-xs font-bold uppercase tracking-wider text-slate-700">Contact Phone</Label>
                     <Input
                       placeholder="e.g. +91 9876543210"
                       value={propertyData.phone}
                       onChange={(e) => setPropertyData({ ...propertyData, phone: e.target.value })}
-                      className="bg-slate-950/60 border-slate-800 text-white placeholder:text-slate-600 rounded-xl h-12 text-sm"
+                      className="bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 rounded-xl h-12 text-sm focus-visible:ring-primary/20"
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-xs font-bold uppercase tracking-wider text-slate-300">Reservation Email</Label>
+                    <Label className="text-xs font-bold uppercase tracking-wider text-slate-700">Reservation Email</Label>
                     <Input
                       placeholder="e.g. reservations@grandpuri.com"
                       value={propertyData.email}
                       onChange={(e) => setPropertyData({ ...propertyData, email: e.target.value })}
-                      className="bg-slate-950/60 border-slate-800 text-white placeholder:text-slate-600 rounded-xl h-12 text-sm"
+                      className="bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 rounded-xl h-12 text-sm focus-visible:ring-primary/20"
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-xs font-bold uppercase tracking-wider text-slate-300">Check-In Time</Label>
+                    <Label className="text-xs font-bold uppercase tracking-wider text-slate-700">Check-In Time</Label>
                     <Input
                       type="time"
                       value={propertyData.checkInTime}
                       onChange={(e) => setPropertyData({ ...propertyData, checkInTime: e.target.value })}
-                      className="bg-slate-950/60 border-slate-800 text-white rounded-xl h-12 text-sm"
+                      className="bg-white border-slate-200 text-slate-900 rounded-xl h-12 text-sm focus-visible:ring-primary/20"
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-xs font-bold uppercase tracking-wider text-slate-300">Check-Out Cutoff Time</Label>
+                    <Label className="text-xs font-bold uppercase tracking-wider text-slate-700">Check-Out Cutoff Time</Label>
                     <Input
                       type="time"
                       value={propertyData.checkOutTime}
                       onChange={(e) => setPropertyData({ ...propertyData, checkOutTime: e.target.value })}
-                      className="bg-slate-950/60 border-slate-800 text-white rounded-xl h-12 text-sm"
+                      className="bg-white border-slate-200 text-slate-900 rounded-xl h-12 text-sm focus-visible:ring-primary/20"
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-xs font-bold uppercase tracking-wider text-slate-300">Default Tax / GST (%)</Label>
+                    <Label className="text-xs font-bold uppercase tracking-wider text-slate-700">Default Tax / GST (%)</Label>
                     <Input
                       type="number"
                       value={propertyData.taxPercentage}
                       onChange={(e) => setPropertyData({ ...propertyData, taxPercentage: Number(e.target.value) })}
-                      className="bg-slate-950/60 border-slate-800 text-white rounded-xl h-12 text-sm"
+                      className="bg-white border-slate-200 text-slate-900 rounded-xl h-12 text-sm focus-visible:ring-primary/20"
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-xs font-bold uppercase tracking-wider text-slate-300">Timezone</Label>
+                    <Label className="text-xs font-bold uppercase tracking-wider text-slate-700">Timezone</Label>
                     <Input
                       disabled
                       value={propertyData.timezone}
-                      className="bg-slate-950/40 border-slate-800 text-slate-400 rounded-xl h-12 text-sm"
+                      className="bg-slate-100 border-slate-200 text-slate-500 rounded-xl h-12 text-sm"
                     />
                   </div>
                 </div>
@@ -506,55 +504,55 @@ export default function OnboardingPage() {
             <div>
               <CardHeader className="p-8 pb-4 flex flex-row items-center justify-between">
                 <div>
-                  <CardTitle className="text-2xl font-black text-white flex items-center gap-3">
+                  <CardTitle className="text-2xl font-black text-slate-900 flex items-center gap-3">
                     <Layers className="h-6 w-6 text-primary" /> Room Categories & Pricing
                   </CardTitle>
-                  <CardDescription className="text-slate-400 font-medium text-sm">
+                  <CardDescription className="text-slate-500 font-medium text-sm">
                     Define the types of rooms available in your property along with base rates.
                   </CardDescription>
                 </div>
                 <Button
                   onClick={addRoomType}
-                  className="rounded-xl font-bold bg-primary hover:bg-primary/90 text-white gap-2"
+                  className="rounded-xl font-bold bg-primary hover:bg-primary/90 text-white gap-2 shadow-sm"
                 >
                   <Plus className="h-4 w-4" /> Add Category
                 </Button>
               </CardHeader>
               <CardContent className="p-8 space-y-4">
-                {roomTypes.map((rt, idx) => (
+                {roomTypes.map((rt) => (
                   <div
                     key={rt.id}
-                    className="p-6 rounded-2xl bg-slate-950/60 border border-slate-800 grid grid-cols-1 md:grid-cols-12 gap-4 items-center"
+                    className="p-6 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 md:grid-cols-12 gap-4 items-center"
                   >
                     <div className="md:col-span-5 space-y-1">
-                      <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Category Name</Label>
+                      <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-600">Category Name</Label>
                       <Input
                         value={rt.name}
                         onChange={(e) => updateRoomType(rt.id, 'name', e.target.value)}
                         placeholder="e.g. Deluxe Room"
-                        className="bg-slate-900 border-slate-700 text-white rounded-xl h-11 text-sm font-semibold"
+                        className="bg-white border-slate-200 text-slate-900 rounded-xl h-11 text-sm font-semibold focus-visible:ring-primary/20"
                       />
                     </div>
 
                     <div className="md:col-span-3 space-y-1">
-                      <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Capacity (Guests)</Label>
+                      <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-600">Capacity (Guests)</Label>
                       <Input
                         type="number"
                         min="1"
                         value={rt.capacity}
                         onChange={(e) => updateRoomType(rt.id, 'capacity', Number(e.target.value))}
-                        className="bg-slate-900 border-slate-700 text-white rounded-xl h-11 text-sm font-semibold"
+                        className="bg-white border-slate-200 text-slate-900 rounded-xl h-11 text-sm font-semibold focus-visible:ring-primary/20"
                       />
                     </div>
 
                     <div className="md:col-span-3 space-y-1">
-                      <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Base Rate / Night (₹)</Label>
+                      <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-600">Base Rate / Night (₹)</Label>
                       <Input
                         type="number"
                         min="0"
                         value={rt.defaultPrice}
                         onChange={(e) => updateRoomType(rt.id, 'defaultPrice', Number(e.target.value))}
-                        className="bg-slate-900 border-slate-700 text-white rounded-xl h-11 text-sm font-semibold"
+                        className="bg-white border-slate-200 text-slate-900 rounded-xl h-11 text-sm font-semibold focus-visible:ring-primary/20"
                       />
                     </div>
 
@@ -564,7 +562,7 @@ export default function OnboardingPage() {
                         size="icon"
                         disabled={roomTypes.length <= 1}
                         onClick={() => removeRoomType(rt.id)}
-                        className="text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl"
+                        className="text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl"
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -579,10 +577,10 @@ export default function OnboardingPage() {
           {currentStep === 3 && (
             <div>
               <CardHeader className="p-8 pb-4">
-                <CardTitle className="text-2xl font-black text-white flex items-center gap-3">
+                <CardTitle className="text-2xl font-black text-slate-900 flex items-center gap-3">
                   <DoorOpen className="h-6 w-6 text-primary" /> Physical Room Numbers
                 </CardTitle>
-                <CardDescription className="text-slate-400 font-medium text-sm">
+                <CardDescription className="text-slate-500 font-medium text-sm">
                   Assign physical room numbers for each category. Separate multiple room numbers with commas.
                 </CardDescription>
               </CardHeader>
@@ -590,31 +588,31 @@ export default function OnboardingPage() {
                 {roomTypes.map((rt) => {
                   const parsed = parseRoomNumbers(rt.roomNumbersText);
                   return (
-                    <div key={rt.id} className="p-6 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-4">
+                    <div key={rt.id} className="p-6 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
                           <div className="p-2 rounded-xl bg-primary/10 text-primary">
                             <BedDouble className="h-5 w-5" />
                           </div>
                           <div>
-                            <h4 className="text-base font-black text-slate-100">{rt.name}</h4>
-                            <p className="text-xs text-slate-400 font-medium">₹{rt.defaultPrice}/night • {rt.capacity} Guests</p>
+                            <h4 className="text-base font-black text-slate-900">{rt.name}</h4>
+                            <p className="text-xs text-slate-500 font-medium">₹{rt.defaultPrice}/night • {rt.capacity} Guests</p>
                           </div>
                         </div>
-                        <Badge className="bg-primary/20 text-primary font-bold border-none text-xs">
+                        <Badge className="bg-primary/10 text-primary font-bold border-none text-xs">
                           {parsed.length} {parsed.length === 1 ? 'Room' : 'Rooms'}
                         </Badge>
                       </div>
 
                       <div className="space-y-2">
-                        <Label className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                        <Label className="text-xs font-bold uppercase tracking-wider text-slate-600">
                           Room Numbers (comma-separated)
                         </Label>
                         <Input
                           value={rt.roomNumbersText}
                           onChange={(e) => updateRoomType(rt.id, 'roomNumbersText', e.target.value)}
                           placeholder="e.g. 101, 102, 103, 104"
-                          className="bg-slate-900 border-slate-700 text-white rounded-xl h-12 text-sm font-mono"
+                          className="bg-white border-slate-200 text-slate-900 rounded-xl h-12 text-sm font-mono focus-visible:ring-primary/20"
                         />
                       </div>
 
@@ -623,7 +621,7 @@ export default function OnboardingPage() {
                           {parsed.map((num, i) => (
                             <span
                               key={i}
-                              className="px-3 py-1 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold font-mono border border-slate-700"
+                              className="px-3 py-1 rounded-lg bg-white text-slate-800 text-xs font-bold font-mono border border-slate-200 shadow-xs"
                             >
                               Room {num}
                             </span>
@@ -641,43 +639,43 @@ export default function OnboardingPage() {
           {currentStep === 4 && (
             <div>
               <CardHeader className="p-8 pb-4">
-                <CardTitle className="text-2xl font-black text-white flex items-center gap-3">
-                  <Sparkles className="h-6 w-6 text-amber-400" /> Review & Launch Property
+                <CardTitle className="text-2xl font-black text-slate-900 flex items-center gap-3">
+                  <Sparkles className="h-6 w-6 text-amber-500" /> Review & Launch Property
                 </CardTitle>
-                <CardDescription className="text-slate-400 font-medium text-sm">
+                <CardDescription className="text-slate-500 font-medium text-sm">
                   Verify your configuration before launching your hotel workspace.
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-8 space-y-6">
-                <div className="p-6 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-4">
+                <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
                   <div className="flex items-center gap-3">
                     <Building2 className="h-5 w-5 text-primary" />
-                    <h3 className="text-lg font-black text-white">{propertyData.name}</h3>
+                    <h3 className="text-lg font-black text-slate-900">{propertyData.name}</h3>
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-medium text-slate-300">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-medium text-slate-600">
                     <div className="flex items-center gap-2">
-                      <MapPin className="h-4 w-4 text-slate-500" />
+                      <MapPin className="h-4 w-4 text-slate-400" />
                       <span>{propertyData.address}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Clock className="h-4 w-4 text-slate-500" />
+                      <Clock className="h-4 w-4 text-slate-400" />
                       <span>Check-in: {propertyData.checkInTime} | Check-out: {propertyData.checkOutTime}</span>
                     </div>
                     {propertyData.phone && (
                       <div className="flex items-center gap-2">
-                        <Phone className="h-4 w-4 text-slate-500" />
+                        <Phone className="h-4 w-4 text-slate-400" />
                         <span>{propertyData.phone}</span>
                       </div>
                     )}
                     <div className="flex items-center gap-2">
-                      <Percent className="h-4 w-4 text-slate-500" />
+                      <Percent className="h-4 w-4 text-slate-400" />
                       <span>Standard GST / Tax: {propertyData.taxPercentage}%</span>
                     </div>
                   </div>
                 </div>
 
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400 px-1">
+                  <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-500 px-1">
                     <span>Configured Categories ({roomTypes.length})</span>
                     <span>Total Rooms: {getTotalRoomsCount()}</span>
                   </div>
@@ -686,15 +684,15 @@ export default function OnboardingPage() {
                     {roomTypes.map((rt) => {
                       const rooms = parseRoomNumbers(rt.roomNumbersText);
                       return (
-                        <div key={rt.id} className="p-5 rounded-2xl bg-slate-950/40 border border-slate-800 space-y-2">
+                        <div key={rt.id} className="p-5 rounded-2xl bg-white border border-slate-200 space-y-2 shadow-xs">
                           <div className="flex items-center justify-between">
-                            <h5 className="text-sm font-black text-slate-100">{rt.name}</h5>
+                            <h5 className="text-sm font-black text-slate-900">{rt.name}</h5>
                             <span className="text-xs font-black text-primary">₹{rt.defaultPrice}/night</span>
                           </div>
-                          <p className="text-xs text-slate-400">Max {rt.capacity} Guests • {rooms.length} Units</p>
+                          <p className="text-xs text-slate-500">Max {rt.capacity} Guests • {rooms.length} Units</p>
                           <div className="flex flex-wrap gap-1.5 pt-1">
                             {rooms.map((num, i) => (
-                              <span key={i} className="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-slate-300">
+                              <span key={i} className="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-mono text-slate-700 border border-slate-200">
                                 #{num}
                               </span>
                             ))}
@@ -705,8 +703,8 @@ export default function OnboardingPage() {
                   </div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs font-medium flex items-center gap-3">
-                  <ShieldCheck className="h-5 w-5 text-emerald-400 shrink-0" />
+                <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-3">
+                  <ShieldCheck className="h-5 w-5 text-emerald-600 shrink-0" />
                   Your property and room inventory will be instantly isolated and managed under your secure tenant partition.
                 </div>
               </CardContent>
@@ -714,12 +712,12 @@ export default function OnboardingPage() {
           )}
 
           {/* Footer Actions */}
-          <div className="p-6 md:p-8 bg-slate-950/80 border-t border-slate-800 flex items-center justify-between">
+          <div className="p-6 md:p-8 bg-slate-50/90 border-t border-slate-200 flex items-center justify-between">
             <Button
               variant="ghost"
               disabled={currentStep === 1 || isSubmitting}
               onClick={handlePrev}
-              className="rounded-xl font-bold text-slate-400 hover:text-white hover:bg-slate-900 gap-2"
+              className="rounded-xl font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 gap-2"
             >
               <ArrowLeft className="h-4 w-4" /> Back
             </Button>
@@ -753,7 +751,7 @@ export default function OnboardingPage() {
       </main>
 
       {/* Footer Branding */}
-      <footer className="max-w-4xl mx-auto w-full text-center text-xs font-medium text-slate-600 z-10 py-4">
+      <footer className="max-w-4xl mx-auto w-full text-center text-xs font-medium text-slate-400 z-10 py-4">
         TravelsPuri Multi-Tenant Hospitality Platform
       </footer>
     </div>
