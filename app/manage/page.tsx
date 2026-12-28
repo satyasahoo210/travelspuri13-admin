@@ -82,7 +82,12 @@ const GET_DEV_ENTITIES: TypedDocumentNode<
   { devEntities: { dataJson: string; count: number } },
   { entity: string; page: number; limit: number; search?: string | null }
 > = gql`
-  query GetDevEntities($entity: String!, $page: Int!, $limit: Int!, $search: String) {
+  query GetDevEntities(
+    $entity: String!
+    $page: Int!
+    $limit: Int!
+    $search: String
+  ) {
     devEntities(entity: $entity, page: $page, limit: $limit, search: $search) {
       dataJson
       count
@@ -90,18 +95,16 @@ const GET_DEV_ENTITIES: TypedDocumentNode<
   }
 `
 
-const GET_DEV_DROPDOWNS: TypedDocumentNode<
-  {
-    devDropdowns: {
-      properties: string;
-      roomTypes: string;
-      guests: string;
-      products: string;
-      rooms: string;
-      bookings: string;
-    };
+const GET_DEV_DROPDOWNS: TypedDocumentNode<{
+  devDropdowns: {
+    properties: string
+    roomTypes: string
+    guests: string
+    products: string
+    rooms: string
+    bookings: string
   }
-> = gql`
+}> = gql`
   query GetDevDropdowns {
     devDropdowns {
       properties
@@ -187,9 +190,12 @@ export default function ManagePage() {
   const [isQuickAddGuest, setIsQuickAddGuest] = useState(false)
 
   // Apollo queries and mutations
-  const { data: dropdownsData, refetch: refetchDropdowns } = useQuery(GET_DEV_DROPDOWNS, {
-    skip: !user,
-  })
+  const { data: dropdownsData, refetch: refetchDropdowns } = useQuery(
+    GET_DEV_DROPDOWNS,
+    {
+      skip: !user,
+    },
+  )
 
   const [fetchEntitiesQuery] = useLazyQuery(GET_DEV_ENTITIES, {
     fetchPolicy: 'network-only',
@@ -211,7 +217,8 @@ export default function ManagePage() {
         bookings: [],
       }
     }
-    const { properties, roomTypes, guests, products, rooms, bookings } = dropdownsData.devDropdowns
+    const { properties, roomTypes, guests, products, rooms, bookings } =
+      dropdownsData.devDropdowns
     return {
       properties: properties ? JSON.parse(properties) : [],
       roomTypes: roomTypes ? JSON.parse(roomTypes) : [],
@@ -309,8 +316,14 @@ export default function ManagePage() {
     const data = Object.fromEntries(formData.entries())
 
     try {
-      if (!editingItem && activeEntity === 'Property' && user?.role !== 'SUPER_ADMIN') {
-        throw new Error('Only Super Admins are allowed to register new properties.')
+      if (
+        !editingItem &&
+        activeEntity === 'Property' &&
+        user?.role !== 'SUPER_ADMIN'
+      ) {
+        throw new Error(
+          'Only Super Admins are allowed to register new properties.',
+        )
       }
 
       let dbData = null
@@ -334,7 +347,7 @@ export default function ManagePage() {
         )
         setIsDialogOpen(false)
         setEditingItem(null)
-          ; (e.target as HTMLFormElement).reset()
+        ;(e.target as HTMLFormElement).reset()
         fetchEntities()
         return
       }
@@ -371,7 +384,7 @@ export default function ManagePage() {
       }
 
       // Handle Photos upload for Property & RoomType
-      let uploadedPhotoUrls: string[] = []
+      const uploadedPhotoUrls: string[] = []
       const photosFiles = formData.getAll('photosFiles') as File[]
 
       if (photosFiles && photosFiles.length > 0) {
@@ -379,9 +392,8 @@ export default function ManagePage() {
           if (file.size > 0) {
             const fileExt = file.name.split('.').pop()
             const fileName = `${Date.now()}_${Math.random()}.${fileExt}`
-            const { data: uploadData, error: uploadError } = await supabase.storage
-              .from('properties')
-              .upload(fileName, file)
+            const { data: uploadData, error: uploadError } =
+              await supabase.storage.from('properties').upload(fileName, file)
             if (uploadError) throw uploadError
             const { data: publicUrlData } = supabase.storage
               .from('properties')
@@ -461,64 +473,75 @@ export default function ManagePage() {
         ...payloadData,
         ...(idProofUrl && activeEntity === 'Guest' ? { idProofUrl } : {}),
         ...(logoUrl && activeEntity === 'Property' ? { logoUrl } : {}),
-        ...(activeEntity === 'Property' || activeEntity === 'RoomType' ? { photos: finalPhotos } : {}),
+        ...(activeEntity === 'Property' || activeEntity === 'RoomType'
+          ? { photos: finalPhotos }
+          : {}),
         ...(!entitiesWithoutDirectTenant.includes(activeEntity)
           ? { tenantId: user?.tenantId }
           : {}),
         ...(activeEntity === 'Booking'
           ? (() => {
-            const start = new Date(checkInDateStr)
-            const end = new Date(checkOutDateStr)
+              const start = new Date(checkInDateStr)
+              const end = new Date(checkOutDateStr)
 
-            const propertyInfo = dropdowns.properties?.find(
-              (p) => p.id === data.propertyId,
-            )
+              const propertyInfo = dropdowns.properties?.find(
+                (p) => p.id === data.propertyId,
+              )
 
-            const propertySettings = propertyInfo?.settings as { checkoutTime?: string, taxAmount?: number, defaultTaxEnabled?: boolean, checkinTime?: string } | null
+              const propertySettings = propertyInfo?.settings as {
+                checkoutTime?: string
+                taxAmount?: number
+                defaultTaxEnabled?: boolean
+                checkinTime?: string
+              } | null
 
-            // 1. Base nights = calendar days
-            let nights = differenceInCalendarDays(end, start)
+              // 1. Base nights = calendar days
+              let nights = differenceInCalendarDays(end, start)
 
-            // 2. Time-based logic
-            const checkOutTimeStr = format(end, 'HH:mm:ss')
-            const propCheckOutTime = propertySettings?.checkoutTime
-              ? `${propertySettings.checkoutTime}:00`
-              : (propertyInfo?.checkOutTime || '07:00:00')
-            if (checkOutTimeStr > propCheckOutTime) {
-              nights += 1
-            }
+              // 2. Time-based logic
+              const checkOutTimeStr = format(end, 'HH:mm:ss')
+              const propCheckOutTime = propertySettings?.checkoutTime
+                ? `${propertySettings.checkoutTime}:00`
+                : propertyInfo?.checkOutTime || '07:00:00'
+              if (checkOutTimeStr > propCheckOutTime) {
+                nights += 1
+              }
 
-            // 3. Waiver
-            if (
-              data.waiveLastDayCharge === 'on' ||
-              data.waiveLastDayCharge === 'true'
-            ) {
-              nights -= 1
-            }
+              // 3. Waiver
+              if (
+                data.waiveLastDayCharge === 'on' ||
+                data.waiveLastDayCharge === 'true'
+              ) {
+                nights -= 1
+              }
 
-            nights = Math.max(1, nights)
+              nights = Math.max(1, nights)
 
-            const selectedRoom = dropdowns.rooms?.find(
-              (r) => r.id === (data.roomId as string),
-            )
-            const rate = data.overrideRate
-              ? parseFloat(data.overrideRate as string)
-              : Number(selectedRoom?.RoomType?.defaultPrice) || 0
+              const selectedRoom = dropdowns.rooms?.find(
+                (r) => r.id === (data.roomId as string),
+              )
+              const rate = data.overrideRate
+                ? parseFloat(data.overrideRate as string)
+                : Number(selectedRoom?.RoomType?.defaultPrice) || 0
 
-            const subtotal = rate * nights
-            const taxVal =
-              subtotal * (((propertySettings?.taxAmount ?? propertyInfo?.taxPercentage) || 0) / 100)
-            const totalAmount = subtotal + taxVal
+              const subtotal = rate * nights
+              const taxVal =
+                subtotal *
+                (((propertySettings?.taxAmount ??
+                  propertyInfo?.taxPercentage) ||
+                  0) /
+                  100)
+              const totalAmount = subtotal + taxVal
 
-            return {
-              guestId: finalGuestId,
-              checkInDate: checkInDateStr,
-              checkOutDate: checkOutDateStr,
-              totalAmount: totalAmount,
-              adults: parseInt(data.adults as string) || 1,
-              children: parseInt(data.children as string) || 0,
-            }
-          })()
+              return {
+                guestId: finalGuestId,
+                checkInDate: checkInDateStr,
+                checkOutDate: checkOutDateStr,
+                totalAmount: totalAmount,
+                adults: parseInt(data.adults as string) || 1,
+                children: parseInt(data.children as string) || 0,
+              }
+            })()
           : {}),
         // Convert numbers if needed
         ...(data.price ? { price: parseFloat(data.price as string) } : {}),
@@ -537,15 +560,17 @@ export default function ManagePage() {
         ...(data.totalAmount
           ? { totalAmount: parseFloat(data.totalAmount as string) }
           : {}),
-        ...(activeEntity === 'Property' ? {
-          settings: {
-            ...(editingItem?.settings || {}),
-            taxAmount: parseFloat(data.taxAmount as string) || 0,
-            defaultTaxEnabled: data.defaultTaxEnabled === 'on',
-            checkinTime: data.checkinTime as string,
-            checkoutTime: data.checkoutTime as string,
-          }
-        } : {}),
+        ...(activeEntity === 'Property'
+          ? {
+              settings: {
+                ...(editingItem?.settings || {}),
+                taxAmount: parseFloat(data.taxAmount as string) || 0,
+                defaultTaxEnabled: data.defaultTaxEnabled === 'on',
+                checkinTime: data.checkinTime as string,
+                checkoutTime: data.checkoutTime as string,
+              },
+            }
+          : {}),
       }
 
       // Remove deprecated fields from Property payload
@@ -598,7 +623,9 @@ export default function ManagePage() {
       // Handle linked assignment for Booking
       if (activeEntity === 'Booking' && dbData) {
         // Fetch roomTypeId for the selected room from dropdowns
-        const roomInfo = dropdowns.rooms?.find((r) => r.id === (roomId as string))
+        const roomInfo = dropdowns.rooms?.find(
+          (r) => r.id === (roomId as string),
+        )
 
         if (roomInfo) {
           await devInsert({
@@ -607,7 +634,10 @@ export default function ManagePage() {
               dataJson: JSON.stringify({
                 bookingId: dbData.id,
                 roomId: roomId as string,
-                roomTypeId: roomInfo.roomTypeId || roomInfo.RoomType?.id || roomInfo.RoomType?.roomTypeId,
+                roomTypeId:
+                  roomInfo.roomTypeId ||
+                  roomInfo.RoomType?.id ||
+                  roomInfo.RoomType?.roomTypeId,
                 priceOverride: data.overrideRate
                   ? parseFloat(data.overrideRate as string)
                   : null,
@@ -625,7 +655,7 @@ export default function ManagePage() {
       setEditingItem(null)
       fetchEntities()
       fetchDropdownsFunc()
-        ; (e.target as HTMLFormElement).reset()
+      ;(e.target as HTMLFormElement).reset()
       setSelectedPropertyId(null)
       setIsQuickAddGuest(false)
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -689,7 +719,10 @@ export default function ManagePage() {
       const reader = new FileReader()
       reader.onload = async (e) => {
         const dataBuffer = e.target?.result
-        const workbook = XLSX.read(dataBuffer, { type: 'binary', cellDates: true })
+        const workbook = XLSX.read(dataBuffer, {
+          type: 'binary',
+          cellDates: true,
+        })
         const sheetName = workbook.SheetNames[0]
         const sheet = workbook.Sheets[sheetName]
         const rows: any[] = XLSX.utils.sheet_to_json(sheet)
@@ -704,7 +737,9 @@ export default function ManagePage() {
             const phoneStr = String(row['Contact Number'] || '')
             if (!phoneStr) throw new Error('Contact Number is missing')
 
-            const existingGuest = dropdowns.guests?.find((g: any) => String(g.phone) === phoneStr)
+            const existingGuest = dropdowns.guests?.find(
+              (g: any) => String(g.phone) === phoneStr,
+            )
 
             if (existingGuest) {
               guestId = existingGuest.id
@@ -732,19 +767,36 @@ export default function ManagePage() {
                 String(r.roomNumber) === String(row['Room']),
             )
 
-            if (!room) throw new Error(`Room ${row['Room']} not found in selected property`)
+            if (!room)
+              throw new Error(
+                `Room ${row['Room']} not found in selected property`,
+              )
 
             // 3. Create Booking
             const checkIn = new Date(row['Chek-in Date'])
             const checkOut = new Date(row['Check-Out Date'])
-            if (isNaN(checkIn.getTime()) || isNaN(checkOut.getTime())) throw new Error('Invalid dates')
+            if (isNaN(checkIn.getTime()) || isNaN(checkOut.getTime()))
+              throw new Error('Invalid dates')
 
-            const propertyInfo = dropdowns.properties?.find(p => p.id === selectedPropertyId)
-            const nights = Math.max(1, differenceInCalendarDays(checkOut, checkIn))
-            const rate = parseFloat(row['Override rate']) || room.RoomType?.defaultPrice || 0
+            const propertyInfo = dropdowns.properties?.find(
+              (p) => p.id === selectedPropertyId,
+            )
+            const nights = Math.max(
+              1,
+              differenceInCalendarDays(checkOut, checkIn),
+            )
+            const rate =
+              parseFloat(row['Override rate']) ||
+              room.RoomType?.defaultPrice ||
+              0
             const subtotal = rate * nights
-            const propSettings = propertyInfo?.settings as { taxAmount?: number, defaultTaxEnabled?: boolean }
-            const taxVal = propSettings?.defaultTaxEnabled ? subtotal * ((propSettings?.taxAmount || 0) / 100) : 0
+            const propSettings = propertyInfo?.settings as {
+              taxAmount?: number
+              defaultTaxEnabled?: boolean
+            }
+            const taxVal = propSettings?.defaultTaxEnabled
+              ? subtotal * ((propSettings?.taxAmount || 0) / 100)
+              : 0
             const totalAmount = subtotal + taxVal
 
             const bookingRes = await devInsert({
@@ -758,7 +810,9 @@ export default function ManagePage() {
                   checkOutDate: checkOut.toISOString(),
                   totalAmount,
                   status: 'CHECKED_OUT',
-                  createdAt: row['Booking Date'] ? new Date(row['Booking Date']).toISOString() : new Date().toISOString(),
+                  createdAt: row['Booking Date']
+                    ? new Date(row['Booking Date']).toISOString()
+                    : new Date().toISOString(),
                 }),
               },
             })
@@ -785,7 +839,9 @@ export default function ManagePage() {
           }
         }
 
-        setSuccess(`Bulk upload completed: ${successCount} successful, ${errorCount} failed.`)
+        setSuccess(
+          `Bulk upload completed: ${successCount} successful, ${errorCount} failed.`,
+        )
         setIsBulkUploadOpen(false)
         fetchEntities()
       }
@@ -796,7 +852,6 @@ export default function ManagePage() {
       setLoading(false)
     }
   }
-
 
   const renderBulkUploadDialog = () => (
     <Dialog open={isBulkUploadOpen} onOpenChange={setIsBulkUploadOpen}>
@@ -820,7 +875,11 @@ export default function ManagePage() {
                 </SelectTrigger>
                 <SelectContent className="rounded-2xl border-slate-100 shadow-xl">
                   {dropdowns.properties?.map((p) => (
-                    <SelectItem key={p.id} value={p.id} className="font-bold py-3">
+                    <SelectItem
+                      key={p.id}
+                      value={p.id}
+                      className="font-bold py-3"
+                    >
                       {p.name}
                     </SelectItem>
                   ))}
@@ -833,8 +892,12 @@ export default function ManagePage() {
                 <ClipboardList className="w-8 h-8 text-primary" />
               </div>
               <div>
-                <p className="font-black text-slate-900 tracking-tight">Upload Excel or CSV</p>
-                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">Maximum file size 5MB</p>
+                <p className="font-black text-slate-900 tracking-tight">
+                  Upload Excel or CSV
+                </p>
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">
+                  Maximum file size 5MB
+                </p>
               </div>
               <input
                 type="file"
@@ -887,6 +950,7 @@ export default function ManagePage() {
       Service: ['name', 'price'],
       Product: ['name', 'category', 'price'],
       Order: ['tableNumber', 'totalAmount', 'status'],
+      Inventory: ['date', 'RoomType.name', 'totalRooms', 'availableRooms'],
     }
 
     const columns = configs[activeEntity] || []
@@ -919,9 +983,15 @@ export default function ManagePage() {
             >
               <motion.div
                 animate={loading ? { rotate: 360 } : {}}
-                transition={{ repeat: loading ? Infinity : 1, duration: 1, ease: 'linear' }}
+                transition={{
+                  repeat: loading ? Infinity : 1,
+                  duration: 1,
+                  ease: 'linear',
+                }}
               >
-                <RefreshCw className={`w-5 h-5 ${loading ? 'text-primary' : 'text-slate-400'}`} />
+                <RefreshCw
+                  className={`w-5 h-5 ${loading ? 'text-primary' : 'text-slate-400'}`}
+                />
               </motion.div>
             </Button>
           </div>
@@ -995,8 +1065,8 @@ export default function ManagePage() {
                       {columns.map((col) => {
                         const value = col.includes('.')
                           ? col
-                            .split('.')
-                            .reduce((obj, key) => obj?.[key], item)
+                              .split('.')
+                              .reduce((obj, key) => obj?.[key], item)
                           : item[col]
 
                         const displayValue = col.toLowerCase().includes('date')
@@ -1150,7 +1220,11 @@ export default function ManagePage() {
                   name="taxAmount"
                   type="number"
                   step="0.01"
-                  defaultValue={editingItem?.settings?.taxAmount || editingItem?.taxPercentage || '12'}
+                  defaultValue={
+                    editingItem?.settings?.taxAmount ||
+                    editingItem?.taxPercentage ||
+                    '12'
+                  }
                 />
               </div>
               <div className="flex items-center space-x-2 pt-8">
@@ -1158,10 +1232,17 @@ export default function ManagePage() {
                   type="checkbox"
                   name="defaultTaxEnabled"
                   id="defaultTaxEnabled"
-                  defaultChecked={editingItem?.settings?.defaultTaxEnabled !== false}
+                  defaultChecked={
+                    editingItem?.settings?.defaultTaxEnabled !== false
+                  }
                   className="w-4 h-4 rounded border-slate-300"
                 />
-                <Label htmlFor="defaultTaxEnabled" className="text-xs font-bold uppercase tracking-tight opacity-70">Enable Tax</Label>
+                <Label
+                  htmlFor="defaultTaxEnabled"
+                  className="text-xs font-bold uppercase tracking-tight opacity-70"
+                >
+                  Enable Tax
+                </Label>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -1170,7 +1251,11 @@ export default function ManagePage() {
                 <Input
                   name="checkinTime"
                   type="time"
-                  defaultValue={editingItem?.settings?.checkinTime || editingItem?.checkInTime || '12:00'}
+                  defaultValue={
+                    editingItem?.settings?.checkinTime ||
+                    editingItem?.checkInTime ||
+                    '12:00'
+                  }
                 />
               </div>
               <div className="space-y-2">
@@ -1178,7 +1263,11 @@ export default function ManagePage() {
                 <Input
                   name="checkoutTime"
                   type="time"
-                  defaultValue={editingItem?.settings?.checkoutTime || editingItem?.checkOutTime || '11:00'}
+                  defaultValue={
+                    editingItem?.settings?.checkoutTime ||
+                    editingItem?.checkOutTime ||
+                    '11:00'
+                  }
                 />
               </div>
             </div>
@@ -1196,11 +1285,22 @@ export default function ManagePage() {
                 <Label>Existing Property Photos</Label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 bg-slate-50 rounded-2xl border border-slate-100">
                   {existingPhotos.map((url, index) => (
-                    <div key={url} className="relative group aspect-video rounded-xl overflow-hidden border bg-white animate-fade-in">
-                      <img src={url} alt={`Photo ${index + 1}`} className="w-full h-full object-cover" />
+                    <div
+                      key={url}
+                      className="relative group aspect-video rounded-xl overflow-hidden border bg-white animate-fade-in"
+                    >
+                      <img
+                        src={url}
+                        alt={`Photo ${index + 1}`}
+                        className="w-full h-full object-cover"
+                      />
                       <button
                         type="button"
-                        onClick={() => setExistingPhotos(prev => prev.filter(item => item !== url))}
+                        onClick={() =>
+                          setExistingPhotos((prev) =>
+                            prev.filter((item) => item !== url),
+                          )
+                        }
                         className="absolute top-2 right-2 p-1.5 bg-rose-500 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity shadow-md"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -1274,11 +1374,22 @@ export default function ManagePage() {
                 <Label>Existing Room Type Photos</Label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 bg-slate-50 rounded-2xl border border-slate-100">
                   {existingPhotos.map((url, index) => (
-                    <div key={url} className="relative group aspect-video rounded-xl overflow-hidden border bg-white animate-fade-in">
-                      <img src={url} alt={`Photo ${index + 1}`} className="w-full h-full object-cover" />
+                    <div
+                      key={url}
+                      className="relative group aspect-video rounded-xl overflow-hidden border bg-white animate-fade-in"
+                    >
+                      <img
+                        src={url}
+                        alt={`Photo ${index + 1}`}
+                        className="w-full h-full object-cover"
+                      />
                       <button
                         type="button"
-                        onClick={() => setExistingPhotos(prev => prev.filter(item => item !== url))}
+                        onClick={() =>
+                          setExistingPhotos((prev) =>
+                            prev.filter((item) => item !== url),
+                          )
+                        }
                         className="absolute top-2 right-2 p-1.5 bg-rose-500 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity shadow-md"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -1316,7 +1427,9 @@ export default function ManagePage() {
               </div>
             )}
             <div className="space-y-2">
-              <Label>{editingItem ? 'Room Number' : 'Starting Room Number'}</Label>
+              <Label>
+                {editingItem ? 'Room Number' : 'Starting Room Number'}
+              </Label>
               <Input
                 name="roomNumber"
                 required
