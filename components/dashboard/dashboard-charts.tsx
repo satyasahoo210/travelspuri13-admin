@@ -1,5 +1,7 @@
 'use client';
 
+import { GET_DASHBOARD_PAYMENT_STATS } from "@/lib/api/payments";
+import { useQuery } from "@apollo/client/react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -173,38 +175,24 @@ export function SourceDistribution({ bookings }: { bookings: any[] }) {
   );
 }
 
-export function RevenueTrendChart({ payments }: { payments: any[] }) {
+export function RevenueTrendChart({ propertyId }: { propertyId?: string }) {
   const [range, setRange] = useState<FilterRange>('7d');
   const mounted = useMounted();
 
-  const data = useMemo(() => {
-    const { start, end, granularity } = getRangeInterval(range);
+  const { start, end, granularity } = useMemo(() => getRangeInterval(range), [range]);
 
-    if (granularity === 'day') {
-      return eachDayOfInterval({ start, end }).map(date => ({
-        date: format(date, 'MMM dd'),
-        revenue: payments
-          .filter(p => isSameDay(new Date(p.createdAt), date))
-          .reduce((sum, p) => sum + Number(p.amount), 0)
-      }));
-    }
+  const { data: statsData } = useQuery(GET_DASHBOARD_PAYMENT_STATS, {
+    variables: {
+      propertyId: propertyId || '',
+      startDate: start.toISOString(),
+      endDate: end.toISOString(),
+      granularity,
+    },
+    skip: !propertyId,
+    fetchPolicy: 'cache-and-network',
+  });
 
-    if (granularity === 'week') {
-      return eachWeekOfInterval({ start, end }).map((date, idx) => ({
-        date: `W${idx + 1}`,
-        revenue: payments
-          .filter(p => isSameWeek(new Date(p.createdAt), date))
-          .reduce((sum, p) => sum + Number(p.amount), 0)
-      }));
-    }
-
-    return eachMonthOfInterval({ start, end }).map(date => ({
-      date: format(date, 'MMM'),
-      revenue: payments
-        .filter(p => isSameMonth(new Date(p.createdAt), date))
-        .reduce((sum, p) => sum + Number(p.amount), 0)
-    }));
-  }, [payments, range]);
+  const data = statsData?.dashboardPaymentStats?.trend || [];
 
   return (
     <Card className="border-none shadow-2xl rounded-4xl bg-white overflow-hidden">

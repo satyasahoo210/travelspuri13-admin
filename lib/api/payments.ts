@@ -31,6 +31,50 @@ interface UpdatePaymentVariables {
   input: any;
 }
 
+export interface RevenueTrendPoint {
+  date: string;
+  revenue: number;
+}
+
+export interface DashboardPaymentStatsResponse {
+  dashboardPaymentStats: {
+    totalRevenue: number;
+    trend: RevenueTrendPoint[];
+  };
+}
+
+export interface DashboardPaymentStatsVariables {
+  propertyId: string;
+  startDate: string;
+  endDate: string;
+  granularity?: 'day' | 'week' | 'month';
+}
+
+export const GET_DASHBOARD_PAYMENT_STATS: TypedDocumentNode<
+  DashboardPaymentStatsResponse,
+  DashboardPaymentStatsVariables
+> = gql`
+  query DashboardPaymentStats(
+    $propertyId: String!
+    $startDate: String!
+    $endDate: String!
+    $granularity: String
+  ) {
+    dashboardPaymentStats(
+      propertyId: $propertyId
+      startDate: $startDate
+      endDate: $endDate
+      granularity: $granularity
+    ) {
+      totalRevenue
+      trend {
+        date
+        revenue
+      }
+    }
+  }
+`;
+
 const SYNC_BILLINGS: TypedDocumentNode<SyncBillingsResponse, SyncBillingsVariables> = gql`
   query SyncBillings($propertyId: String!, $since: String) {
     syncBillings(propertyId: $propertyId, since: $since) {

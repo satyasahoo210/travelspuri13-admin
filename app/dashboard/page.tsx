@@ -10,9 +10,10 @@ import { useProperty } from "@/components/providers/property-provider";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { GET_DASHBOARD_PAYMENT_STATS } from "@/lib/api/payments";
 import { cn } from "@/lib/utils";
 import { gql, TypedDocumentNode } from "@apollo/client";
-import { useApolloClient } from "@apollo/client/react";
+import { useApolloClient, useQuery } from "@apollo/client/react";
 import {
   eachDayOfInterval,
   endOfDay,
@@ -65,13 +66,6 @@ type Booking = {
     name: string;
   } | null;
 };
-type Payment = {
-  id: string;
-  bookingId: string;
-  amount: number;
-  createdAt: string | null;
-  status: string;
-};
 type Room = {
   id: string;
   status: string;
@@ -91,7 +85,6 @@ type ActivityItem = {
 
 type DashboardData = {
   bookings: Booking[];
-  payments: Payment[];
   rooms: Room[];
   totalRooms: number;
   activities: ActivityItem[];
@@ -100,9 +93,6 @@ type DashboardData = {
 type GetDashboardData = {
   syncRooms: {
     data: Room[];
-  }
-  syncBillings: {
-    data: Payment[];
   }
   syncBookings: {
     data: Booking[];
@@ -128,15 +118,6 @@ const GET_DASHBOARD_DATA: TypedDocumentNode<GetDashboardData, { propertyId: stri
           id
           propertyId
         }
-      }
-    }
-    syncBillings(propertyId: $propertyId, since: "0") {
-      data {
-        id
-        bookingId
-        amount
-        createdAt
-        status
       }
     }
     syncBookings(propertyId: $propertyId, since: "0") {
@@ -214,7 +195,19 @@ export default function DashboardPage() {
     return { start, end };
   }, [range, customRange]);
 
-  const fetchData = useCallback(async (from?: Date) => {
+  const { data: paymentStatsData } = useQuery(GET_DASHBOARD_PAYMENT_STATS, {
+    variables: {
+      propertyId: currentProperty?.id || '',
+      startDate: dateInterval.start.toISOString(),
+      endDate: dateInterval.end.toISOString(),
+    },
+    skip: !currentProperty,
+    fetchPolicy: 'cache-and-network',
+  });
+
+  const totalRevenue = paymentStatsData?.dashboardPaymentStats?.totalRevenue ?? 0;
+
+  const fetchData = useCallback(async () => {
     if (!currentProperty) return;
     setLoading(true);
 
@@ -233,22 +226,8 @@ export default function DashboardPage() {
         (b: any) => b.status !== 'CANCELLED'
       );
 
-      // Filter payments for current property and since yearStart
-      const yearStart = from ?? startOfYear(subYears(new Date(), 1));
-      const allPayments = gqlData?.syncBillings?.data || [];
-
-      const propertyBookingIds = new Set(
-        allBookings.filter((b: any) => b.propertyId === currentProperty.id).map((b: any) => b.id)
-      );
-
-      const payments = allPayments.filter((p: any) => {
-        const created = new Date(p.createdAt);
-        return propertyBookingIds.has(p.bookingId) && created >= yearStart;
-      });
-
       setData({
         bookings: bookings,
-        payments: payments,
         rooms: rooms,
         totalRooms: rooms.length,
         activities: gqlData?.recentActivities || [],
@@ -263,13 +242,11 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!data) {
       fetchData();
-    } else if (range === 'custom') {
-      fetchData(startOfYear(dateInterval.start));
     }
-  }, [fetchData, range, dateInterval.end, dateInterval.start]);
+  }, [fetchData, data]);
 
   const metrics = useMemo(() => {
-    if (!data) return { totalRevenue: 0, totalBookings: 0, totalGuests: 0, occupancy: 0 };
+    if (!data) return { totalBookings: 0, totalGuests: 0, occupancy: 0 };
 
     const intervalBookings = data.bookings.filter(b => {
       if (!b.createdAt) return false;
@@ -277,13 +254,6 @@ export default function DashboardPage() {
       return created >= dateInterval.start && created <= dateInterval.end;
     });
 
-    const intervalPayments = data.payments.filter(p => {
-      if (!p.createdAt) return false;
-      const created = parseISO(p.createdAt);
-      return created >= dateInterval.start && created <= dateInterval.end;
-    });
-
-    const totalRevenue = intervalPayments.reduce((acc, p) => acc + Number(p.amount), 0);
     const totalBookings = intervalBookings.length;
     const totalGuests = intervalBookings.reduce((acc, b) => acc + (b.adults || 1) + (b.children || 0), 0);
 
@@ -300,7 +270,7 @@ export default function DashboardPage() {
 
     const occupancy = Math.min(100, Math.max(0, (occupiedRoomNights / (availableRoomNights || 1)) * 100));
 
-    return { totalRevenue, totalBookings, totalGuests, occupancy };
+    return { totalBookings, totalGuests, occupancy };
   }, [data, dateInterval]);
 
   if (loading && !data) {
@@ -379,7 +349,7 @@ export default function DashboardPage() {
         {[
           {
             label: 'Total Revenue',
-            value: `₹${metrics.totalRevenue.toLocaleString()}`,
+            value: `₹${totalRevenue.toLocaleString()}`,
             sub: 'Collected payments',
             icon: CreditCard,
             color: 'bg-emerald-500',
@@ -440,7 +410,7 @@ export default function DashboardPage() {
       {/* Visualizations Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
         <div className="lg:col-span-2 gap-8 flex flex-col">
-          <RevenueTrendChart payments={data?.payments || []} />
+          <RevenueTrendChart propertyId={currentProperty?.id} />
           <BookingActivityChart bookings={data?.bookings || []} />
         </div>
         <div className="flex flex-col gap-8">
