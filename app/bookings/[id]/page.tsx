@@ -170,6 +170,14 @@ interface DeleteBookingRoomVariables {
   id: string;
 }
 
+interface RollbackRoomSwitchResponse {
+  rollbackRoomSwitch: any;
+}
+interface RollbackRoomSwitchVariables {
+  prevBookingRoomId: string;
+  currBookingRoomId: string;
+}
+
 interface AddBookingServiceResponse {
   addBookingService: any;
 }
@@ -430,6 +438,29 @@ const UPDATE_BOOKING_ROOM: TypedDocumentNode<UpdateBookingRoomResponse, UpdateBo
 const DELETE_BOOKING_ROOM: TypedDocumentNode<DeleteBookingRoomResponse, DeleteBookingRoomVariables> = gql`
   mutation DeleteBookingRoom($id: ID!) {
     deleteBookingRoom(id: $id)
+  }
+`;
+
+const ROLLBACK_ROOM_SWITCH: TypedDocumentNode<RollbackRoomSwitchResponse, RollbackRoomSwitchVariables> = gql`
+  mutation RollbackRoomSwitch($prevBookingRoomId: ID!, $currBookingRoomId: ID!) {
+    rollbackRoomSwitch(prevBookingRoomId: $prevBookingRoomId, currBookingRoomId: $currBookingRoomId) {
+      id
+      roomId
+      roomTypeId
+      priceOverride
+      status
+      checkInDate
+      checkOutDate
+      Room {
+        id
+        roomNumber
+      }
+      RoomType {
+        id
+        name
+        defaultPrice
+      }
+    }
   }
 `;
 
@@ -1310,34 +1341,23 @@ export default function BookingDetailPage() {
       return
     }
 
-    // 3. Update the previous assignment's checkOutDate to the current assignment's checkOutDate
-    const { data: updateData } = await client.mutate({
-      mutation: UPDATE_BOOKING_ROOM,
+    // 3. Roll back switch in a single backend transaction
+    const { data: rollbackData } = await client.mutate({
+      mutation: ROLLBACK_ROOM_SWITCH,
       variables: {
-        id: prevAssignment.id,
-        input: { checkOutDate: currAssignment.checkOutDate }
+        prevBookingRoomId: prevAssignment.id,
+        currBookingRoomId: currAssignment.id,
       }
     })
 
-    if (!updateData?.updateBookingRoom) {
-      alert("Failed to update previous room reservation.")
+    if (!rollbackData?.rollbackRoomSwitch) {
+      alert("Failed to rollback room switch.")
       return
     }
 
-    // 4. Delete the current assignment
-    const { data: deleteRoomData } = await client.mutate({
-      mutation: DELETE_BOOKING_ROOM,
-      variables: { id: currAssignment.id }
-    })
-
-    if (!deleteRoomData?.deleteBookingRoom) {
-      alert("Failed to delete the switched room assignment.")
-      return
-    }
-
-    // 5. Update local state and sync
+    // 4. Update local state and sync
     const nextAssignments = assignments
-      .map(a => a.id === prevAssignment.id ? { ...a, checkOutDate: currAssignment.checkOutDate } : a)
+      .map(a => a.id === prevAssignment.id ? { ...a, checkOutDate: rollbackData.rollbackRoomSwitch.checkOutDate } : a)
       .filter(a => a.id !== currAssignment.id)
 
     setAssignments(nextAssignments)

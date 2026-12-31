@@ -156,6 +156,10 @@ const CREATE_USER: TypedDocumentNode<{ createUser: any }, { input: any }> = gql`
   }
 `
 
+const cammelCaseToTitleCase = (str?: string) => {
+  return str?.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+}
+
 export default function ManagePage() {
   const { user } = useAuth()
   const router = useRouter()
@@ -347,7 +351,7 @@ export default function ManagePage() {
         )
         setIsDialogOpen(false)
         setEditingItem(null)
-        ;(e.target as HTMLFormElement).reset()
+          ; (e.target as HTMLFormElement).reset()
         fetchEntities()
         return
       }
@@ -481,67 +485,67 @@ export default function ManagePage() {
           : {}),
         ...(activeEntity === 'Booking'
           ? (() => {
-              const start = new Date(checkInDateStr)
-              const end = new Date(checkOutDateStr)
+            const start = new Date(checkInDateStr)
+            const end = new Date(checkOutDateStr)
 
-              const propertyInfo = dropdowns.properties?.find(
-                (p) => p.id === data.propertyId,
-              )
+            const propertyInfo = dropdowns.properties?.find(
+              (p) => p.id === data.propertyId,
+            )
 
-              const propertySettings = propertyInfo?.settings as {
-                checkoutTime?: string
-                taxAmount?: number
-                defaultTaxEnabled?: boolean
-                checkinTime?: string
-              } | null
+            const propertySettings = propertyInfo?.settings as {
+              checkoutTime?: string
+              taxAmount?: number
+              defaultTaxEnabled?: boolean
+              checkinTime?: string
+            } | null
 
-              // 1. Base nights = calendar days
-              let nights = differenceInCalendarDays(end, start)
+            // 1. Base nights = calendar days
+            let nights = differenceInCalendarDays(end, start)
 
-              // 2. Time-based logic
-              const checkOutTimeStr = format(end, 'HH:mm:ss')
-              const propCheckOutTime = propertySettings?.checkoutTime
-                ? `${propertySettings.checkoutTime}:00`
-                : propertyInfo?.checkOutTime || '07:00:00'
-              if (checkOutTimeStr > propCheckOutTime) {
-                nights += 1
-              }
+            // 2. Time-based logic
+            const checkOutTimeStr = format(end, 'HH:mm:ss')
+            const propCheckOutTime = propertySettings?.checkoutTime
+              ? `${propertySettings.checkoutTime}:00`
+              : propertyInfo?.checkOutTime || '07:00:00'
+            if (checkOutTimeStr > propCheckOutTime) {
+              nights += 1
+            }
 
-              // 3. Waiver
-              if (
-                data.waiveLastDayCharge === 'on' ||
-                data.waiveLastDayCharge === 'true'
-              ) {
-                nights -= 1
-              }
+            // 3. Waiver
+            if (
+              data.waiveLastDayCharge === 'on' ||
+              data.waiveLastDayCharge === 'true'
+            ) {
+              nights -= 1
+            }
 
-              nights = Math.max(1, nights)
+            nights = Math.max(1, nights)
 
-              const selectedRoom = dropdowns.rooms?.find(
-                (r) => r.id === (data.roomId as string),
-              )
-              const rate = data.overrideRate
-                ? parseFloat(data.overrideRate as string)
-                : Number(selectedRoom?.RoomType?.defaultPrice) || 0
+            const selectedRoom = dropdowns.rooms?.find(
+              (r) => r.id === (data.roomId as string),
+            )
+            const rate = data.overrideRate
+              ? parseFloat(data.overrideRate as string)
+              : Number(selectedRoom?.RoomType?.defaultPrice) || 0
 
-              const subtotal = rate * nights
-              const taxVal =
-                subtotal *
-                (((propertySettings?.taxAmount ??
-                  propertyInfo?.taxPercentage) ||
-                  0) /
-                  100)
-              const totalAmount = subtotal + taxVal
+            const subtotal = rate * nights
+            const taxVal =
+              subtotal *
+              (((propertySettings?.taxAmount ??
+                propertyInfo?.taxPercentage) ||
+                0) /
+                100)
+            const totalAmount = subtotal + taxVal
 
-              return {
-                guestId: finalGuestId,
-                checkInDate: checkInDateStr,
-                checkOutDate: checkOutDateStr,
-                totalAmount: totalAmount,
-                adults: parseInt(data.adults as string) || 1,
-                children: parseInt(data.children as string) || 0,
-              }
-            })()
+            return {
+              guestId: finalGuestId,
+              checkInDate: checkInDateStr,
+              checkOutDate: checkOutDateStr,
+              totalAmount: totalAmount,
+              adults: parseInt(data.adults as string) || 1,
+              children: parseInt(data.children as string) || 0,
+            }
+          })()
           : {}),
         // Convert numbers if needed
         ...(data.price ? { price: parseFloat(data.price as string) } : {}),
@@ -562,14 +566,14 @@ export default function ManagePage() {
           : {}),
         ...(activeEntity === 'Property'
           ? {
-              settings: {
-                ...(editingItem?.settings || {}),
-                taxAmount: parseFloat(data.taxAmount as string) || 0,
-                defaultTaxEnabled: data.defaultTaxEnabled === 'on',
-                checkinTime: data.checkinTime as string,
-                checkoutTime: data.checkoutTime as string,
-              },
-            }
+            settings: {
+              ...(editingItem?.settings || {}),
+              taxAmount: parseFloat(data.taxAmount as string) || 0,
+              defaultTaxEnabled: data.defaultTaxEnabled === 'on',
+              checkinTime: data.checkinTime as string,
+              checkoutTime: data.checkoutTime as string,
+            },
+          }
           : {}),
       }
 
@@ -655,7 +659,7 @@ export default function ManagePage() {
       setEditingItem(null)
       fetchEntities()
       fetchDropdownsFunc()
-      ;(e.target as HTMLFormElement).reset()
+        ; (e.target as HTMLFormElement).reset()
       setSelectedPropertyId(null)
       setIsQuickAddGuest(false)
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1029,7 +1033,7 @@ export default function ManagePage() {
                       key={col}
                       className="px-8 py-5 text-[11px] font-black uppercase tracking-widest text-slate-400"
                     >
-                      {col.split('.').pop()}
+                      {cammelCaseToTitleCase(col.split('.').pop())}
                     </th>
                   ))}
                   <th className="px-8 py-5 text-[11px] font-black uppercase tracking-widest text-slate-400 text-right">
@@ -1065,15 +1069,15 @@ export default function ManagePage() {
                       {columns.map((col) => {
                         const value = col.includes('.')
                           ? col
-                              .split('.')
-                              .reduce((obj, key) => obj?.[key], item)
+                            .split('.')
+                            .reduce((obj, key) => obj?.[key], item)
                           : item[col]
 
                         const displayValue = col.toLowerCase().includes('date')
                           ? value
                             ? new Date(value).toLocaleDateString()
                             : '-'
-                          : String(value || '-')
+                          : String(value ?? '-')
 
                         if (activeEntity === 'Property' && col === 'name') {
                           return (
@@ -1837,7 +1841,13 @@ export default function ManagePage() {
             </div>
           </>
         )
-      case 'Inventory':
+      case 'Inventory': {
+        const totalRoomsCount = selectedRoomTypeId
+          ? (dropdowns.rooms?.filter(
+            (r) => r.roomTypeId === selectedRoomTypeId,
+          ).length ?? 0)
+          : 0
+
         return (
           <>
             <div className="space-y-2">
@@ -1869,12 +1879,25 @@ export default function ManagePage() {
               <Input
                 name="totalRooms"
                 type="number"
+                readOnly
                 required
-                defaultValue={editingItem?.totalRooms || ''}
+                value={totalRoomsCount}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Available Rooms</Label>
+              <Input
+                name="availableRooms"
+                type="number"
+                min={0}
+                max={totalRoomsCount}
+                required
+                defaultValue={editingItem?.availableRooms ?? ''}
               />
             </div>
           </>
         )
+      }
       case 'Product':
         return (
           <>
